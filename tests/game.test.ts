@@ -26,7 +26,8 @@ function autoplay(game: Game, seconds: number): GameEvent[] {
     const next = game.obstacles.find((o) => o.x + OBSTACLES[o.kind].width / 2 > center);
     if (next) {
       const distance = next.x + OBSTACLES[next.kind].width / 2 - center;
-      if (distance <= (game.speed * PLAYER.jumpDuration) / 2) events.push(...game.press());
+      const approach = game.speed + OBSTACLES[next.kind].ownSpeed;
+      if (distance <= (approach * PLAYER.jumpDuration) / 2) events.push(...game.press());
     }
     events.push(...game.update(STEP));
     if (game.phase !== 'playing') break;

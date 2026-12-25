@@ -53,6 +53,48 @@ describe('ObstacleField', () => {
     expect(field.items[0]?.kind).toBe(kind);
   });
 
+  it('o gambá corre em direção ao jogador, mais rápido que o chão', () => {
+    const field = new ObstacleField(() => 0.99);
+    field.update(STEP, 600);
+    const before = field.items[0]?.x ?? NaN;
+    field.update(0.1, 600);
+    expect(before - (field.items[0]?.x ?? NaN)).toBeGreaterThan(60 + 10);
+  });
+
+  it.each([DIFFICULTY.initialSpeed, 800, DIFFICULTY.maxSpeed])(
+    'a %i px/s, há tempo para pular mesmo com um gambá atrás de outro obstáculo',
+    (speed) => {
+      // Alterna os sorteios de tipo e de folga: caixa e gambá, sempre com a folga mínima.
+      const kinds = [0, 0.99];
+      let calls = 0;
+      const field = new ObstacleField(() =>
+        calls++ % 2 === 0 ? (kinds[(calls >> 1) % 2] ?? 0) : 0,
+      );
+      const seen = new Set<string>();
+      let time = 0;
+      let lastCleared: number | undefined;
+      let previous = field.items;
+
+      for (let i = 0; i < 60 * 30; i++) {
+        field.update(STEP, speed);
+        time += STEP;
+        const passed = (items: typeof field.items, edge: 'left' | 'right') =>
+          items.filter(({ kind, x }) => {
+            const position = edge === 'left' ? x : x + OBSTACLES[kind].width;
+            return position <= PLAYER.x;
+          }).length;
+
+        if (passed(field.items, 'left') > passed(previous, 'left') && lastCleared !== undefined) {
+          expect(time - lastCleared).toBeGreaterThanOrEqual(minGap(speed) / speed - 2 * STEP);
+        }
+        if (passed(field.items, 'right') > passed(previous, 'right')) lastCleared = time;
+        for (const { kind } of field.items) seen.add(kind);
+        previous = field.items;
+      }
+      expect([...seen].sort()).toEqual(['crate', 'opossum']);
+    },
+  );
+
   it('respeita a distância mínima e descarta o que saiu da tela', () => {
     const field = new ObstacleField(() => 0);
     let sawTwo = false;

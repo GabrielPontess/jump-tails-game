@@ -19,20 +19,24 @@ export const PLAYER = {
   hitbox: { offsetX: 20, offsetY: 0, width: 42, height: 60 },
 } as const;
 
+/** `ownSpeed` é a velocidade do obstáculo em direção ao jogador, somada à do chão. */
 export const OBSTACLES = {
   crate: {
     width: 64,
     height: 64,
+    ownSpeed: 0,
     hitbox: { offsetX: 4, offsetY: 0, width: 56, height: 60 },
   },
   spikes: {
     width: 90,
     height: 20,
+    ownSpeed: 0,
     hitbox: { offsetX: 6, offsetY: 0, width: 78, height: 16 },
   },
   opossum: {
     width: 72,
     height: 56,
+    ownSpeed: 160,
     hitbox: { offsetX: 8, offsetY: 0, width: 50, height: 36 },
   },
 } as const;
