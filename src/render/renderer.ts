@@ -1,5 +1,6 @@
 import { ART_SCALE, DIFFICULTY, OBSTACLES, PLAYER, WORLD } from '../config';
 import type { Game } from '../core/game';
+import type { GemKind } from '../core/gems';
 import type { Images } from '../engine/assets';
 import { Sprite } from './sprite';
 
@@ -41,6 +42,7 @@ export class Renderer {
   private readonly run: Sprite;
   private readonly jump: Sprite;
   private readonly opossum: Sprite;
+  private readonly gems: Record<GemKind, Sprite>;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -56,6 +58,10 @@ export class Renderer {
     this.run = new Sprite(images.run, 10, 0.06);
     this.jump = new Sprite(images.jump, 10, 0.04);
     this.opossum = new Sprite(images.opossum, 6, 0.08);
+    this.gems = {
+      common: new Sprite(images.gem, 5, 0.1),
+      gold: new Sprite(images.gemGold, 5, 0.1),
+    };
 
     new ResizeObserver(() => {
       this.resize();
@@ -67,6 +73,7 @@ export class Renderer {
   draw(game: Game, time: number): void {
     this.drawScenery(game.distance);
     this.drawObstacles(game, time);
+    this.drawGems(game, time);
     this.drawPlayer(game, time);
     this.ctx.drawImage(this.scene.canvas, 0, 0, WORLD.width, WORLD.height);
     this.drawScore(game);
@@ -110,6 +117,13 @@ export class Renderer {
       if (kind === 'opossum') this.opossum.draw(this.scene, time, left, top);
       else if (kind === 'spikes') this.scene.drawImage(this.images.spikes, left, top);
       else this.drawCrates(left, top);
+    }
+  }
+
+  private drawGems(game: Game, time: number): void {
+    for (const { kind, x, altitude } of game.gems) {
+      const sprite = this.gems[kind];
+      sprite.draw(this.scene, time, toArt(x), GROUND_Y - toArt(altitude) - sprite.height);
     }
   }
 
@@ -192,6 +206,7 @@ function messageFor(game: Game): [string, ...string[]] | undefined {
       return [
         'Fim de jogo',
         `${game.score} pontos`,
+        `${game.gemCount} ${game.gemCount === 1 ? 'gema' : 'gemas'}`,
         game.isNewBest ? 'Novo recorde!' : `Recorde: ${game.best}`,
         'Espaço ou toque para tentar de novo',
       ];

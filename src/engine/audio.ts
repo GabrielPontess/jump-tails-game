@@ -48,6 +48,24 @@ export class GameAudio {
     source.start();
   }
 
+  /** Bipe de duas notas, gerado na hora. `pitch` é a frequência da primeira, em Hz. */
+  chime(pitch: number): void {
+    const { context } = this;
+    if (this.muted || context?.state !== 'running') return;
+    const start = context.currentTime;
+    const end = start + 0.18;
+    const oscillator = context.createOscillator();
+    const volume = context.createGain();
+    oscillator.type = 'square';
+    oscillator.frequency.setValueAtTime(pitch, start);
+    oscillator.frequency.setValueAtTime(pitch * 1.5, start + 0.06);
+    volume.gain.setValueAtTime(0.06, start);
+    volume.gain.exponentialRampToValueAtTime(0.001, end);
+    oscillator.connect(volume).connect(context.destination);
+    oscillator.start(start);
+    oscillator.stop(end);
+  }
+
   playMusic(): void {
     this.musicWanted = true;
     this.music.play().catch(ignore);
