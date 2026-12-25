@@ -45,7 +45,7 @@ function lost(best = 0): Game {
 
 describe('Game', () => {
   it('espera o primeiro comando para começar', () => {
-    const game = new Game();
+    const game = new Game({ random: () => 0 });
     run(game, 5);
     expect(game.phase).toBe('ready');
     expect(game.score).toBe(0);
@@ -54,14 +54,14 @@ describe('Game', () => {
   });
 
   it('soma pontos com o tempo', () => {
-    const game = new Game();
+    const game = new Game({ random: () => 0 });
     game.press();
     run(game, 1.02);
     expect(game.score).toBe(POINTS_PER_SECOND);
   });
 
   it('emite o pulo uma vez e ignora comandos no ar', () => {
-    const game = new Game();
+    const game = new Game({ random: () => 0 });
     game.press();
     expect(game.press()).toEqual(['jumped']);
     game.update(STEP);
@@ -107,7 +107,7 @@ describe('Game', () => {
   });
 
   it('pausa e retoma sem perder a partida', () => {
-    const game = new Game();
+    const game = new Game({ random: () => 0 });
     game.pause();
     expect(game.phase).toBe('ready');
     game.press();
