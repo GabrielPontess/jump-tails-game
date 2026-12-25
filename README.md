@@ -57,6 +57,8 @@ O `core` não conhece o navegador. Ele recebe comandos e tempo, e devolve evento
 - **Sorteio por parâmetro.** Os testes repetem sempre a mesma partida.
 - **Cena em 400x300, ampliada de uma vez.** Cada pixel da arte tem o mesmo tamanho na tela. O texto é desenhado depois, na resolução real.
 
+Próximos passos possíveis: [lista de ideias](docs/ideias.md).
+
 ## Antes e depois
 
 Este foi um dos meus primeiros projetos. A versão original está no [primeiro commit](https://github.com/GabrielPontess/jump-tails-game/tree/71c0eae).
