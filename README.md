@@ -1,16 +1,18 @@
 # Jump Tails!
 
-Jogo de corrida infinita no navegador: pule caixas, espinhos e gambás, use o pulo duplo nas pilhas e bata o seu recorde. Feito em TypeScript e Canvas, sem motor de jogo.
+Jogo de corrida infinita no navegador: pule caixas, espinhos e gambás, use o pulo duplo nas pilhas, pegue as gemas e bata o seu recorde. Feito em TypeScript e Canvas, sem motor de jogo.
 
 **Jogar:** https://gabrielpontess.github.io/jump-tails-game/
 
-![Tails usando o pulo duplo para passar por uma pilha de caixas](docs/demo.gif)
+![Tails pegando gemas e usando o pulo duplo para passar por uma pilha de caixas](docs/demo.gif)
 
 | Ação                 | Comando                                 |
 | -------------------- | --------------------------------------- |
 | Começar e pular      | Espaço, seta para cima, clique ou toque |
 | Pulo duplo           | O mesmo comando, no ar                  |
 | Ligar e desligar som | `M` ou o botão na tela                  |
+
+Cada segundo vale 10 pontos. A gema roxa vale 5. A dourada vale 25 e só sai com o pulo duplo.
 
 ## Como rodar
 
@@ -36,7 +38,7 @@ Para os testes de navegador, rode antes `npx playwright install chromium`.
 
 ```
 src/
-  core/     regras: pulo, obstáculos, colisão, dificuldade e placar
+  core/     regras: pulo, obstáculos, gemas, colisão, dificuldade e placar
   engine/   navegador: loop, comandos, áudio, imagens e armazenamento
   render/   desenho no canvas
   config.ts todos os números do jogo
@@ -51,8 +53,8 @@ O `core` não conhece o navegador. Ele recebe comandos e tempo, e devolve evento
 - **Pulo definido por altura e duração.** Gravidade e impulso são calculados, então dá para ajustar o pulo sem tentativa e erro.
 - **Distância mínima proporcional à velocidade.** Sempre há tempo de pousar e pular de novo. Um jogador automático sobrevive 2 minutos nos testes para conferir isso.
 - **Obstáculos altos entram aos poucos.** A pilha de 2 caixas aparece aos 15 s e a de 3 aos 30 s. A de 3 só passa com o pulo duplo, e um teste tenta todos os pulos simples para garantir.
+- **Gemas são opcionais.** Todo obstáculo com gema passa com o pulo simples. Os testes conferem que a dourada exige o duplo e que dá para buscá-la e continuar vivo.
 - **Sorteio por parâmetro.** Os testes repetem sempre a mesma partida.
-
 - **Cena em 400x300, ampliada de uma vez.** Cada pixel da arte tem o mesmo tamanho na tela. O texto é desenhado depois, na resolução real.
 
 ## Antes e depois

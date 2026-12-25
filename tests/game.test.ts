@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { POINTS_PER_SECOND, RESTART_DELAY, STEP } from '../src/config';
+import { GEMS, POINTS_PER_SECOND, RESTART_DELAY, STEP } from '../src/config';
 import { Game, type GameEvent } from '../src/core/game';
 import { autoplay, seeded } from './helpers';
 
@@ -106,6 +106,49 @@ describe('Game', () => {
       expect(game.phase).toBe('playing');
     },
   );
+
+  it.each(Array.from({ length: 20 }, (_, i) => i + 1))(
+    'é possível buscar as douradas e sobreviver 2 minutos (semente %i)',
+    (seed) => {
+      const game = new Game({ random: seeded(seed) });
+      game.press();
+      const events = autoplay(game, 120, true);
+      expect(game.phase).toBe('playing');
+      expect(events).toContain('goldCollected');
+    },
+  );
+
+  it('soma as gemas ao placar e zera ao reiniciar', () => {
+    const game = new Game({ random: seeded(1) });
+    game.press();
+    const events = autoplay(game, 30, true);
+    const gems = events.filter((e) => e === 'gemCollected').length;
+    const gold = events.filter((e) => e === 'goldCollected').length;
+    expect(gems).toBeGreaterThan(0);
+    expect(gold).toBeGreaterThan(0);
+    expect(game.gemCount).toBe(gems + gold);
+    const fromTime = game.score - gems * GEMS.kinds.common.points - gold * GEMS.kinds.gold.points;
+    expect(Math.abs(fromTime - 30 * POINTS_PER_SECOND)).toBeLessThanOrEqual(1);
+
+    run(game, 5);
+    expect(game.phase).toBe('gameOver');
+    game.press();
+    expect(game.score).toBe(0);
+    expect(game.gemCount).toBe(0);
+    expect(game.gems).toEqual([]);
+  });
+
+  it('uma gema também pode bater o recorde', () => {
+    // Sorteio 0: sempre caixa com gema dourada. O tempo sozinho não chega a 30 pontos.
+    const game = new Game({ best: 30, random: () => 0 });
+    game.press();
+    const events: GameEvent[] = [];
+    while (!events.includes('goldCollected') && game.phase === 'playing') {
+      events.push(...autoplay(game, STEP, true));
+    }
+    expect(events.slice(-2)).toEqual(['goldCollected', 'recordBeaten']);
+    expect(game.best).toBe(game.score);
+  });
 
   it.each([0, 0.5, 0.99])('é possível sobreviver no sorteio extremo %f', (value) => {
     const game = new Game({ random: () => value });

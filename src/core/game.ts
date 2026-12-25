@@ -1,11 +1,20 @@
-import { POINTS_PER_SECOND, RESTART_DELAY } from '../config';
+import { GEMS, POINTS_PER_SECOND, RESTART_DELAY } from '../config';
 import { overlaps } from './collision';
 import { speedAt } from './difficulty';
+import { GemField, type Gem } from './gems';
 import { obstacleHitbox, ObstacleField, type Obstacle, type Random } from './obstacles';
 import { Player } from './player';
 
 export type Phase = 'ready' | 'playing' | 'paused' | 'gameOver';
-export type GameEvent = 'started' | 'resumed' | 'jumped' | 'doubleJumped' | 'recordBeaten' | 'died';
+export type GameEvent =
+  | 'started'
+  | 'resumed'
+  | 'jumped'
+  | 'doubleJumped'
+  | 'gemCollected'
+  | 'goldCollected'
+  | 'recordBeaten'
+  | 'died';
 
 interface GameOptions {
   best?: number;
@@ -25,19 +34,24 @@ export class Game {
   distance = 0;
   /** Segundos desde a derrota. */
   sinceGameOver = 0;
+  /** Gemas recolhidas na partida. */
+  gemCount = 0;
 
   private readonly random: Random;
   private field: ObstacleField;
+  private gemField: GemField;
   private elapsed = 0;
+  private gemPoints = 0;
 
   constructor({ best = 0, random = Math.random }: GameOptions = {}) {
     this.best = best;
     this.random = random;
     this.field = new ObstacleField(random);
+    this.gemField = new GemField(random);
   }
 
   get score(): number {
-    return Math.floor(this.elapsed * POINTS_PER_SECOND);
+    return Math.floor(this.elapsed * POINTS_PER_SECOND) + this.gemPoints;
   }
 
   get speed(): number {
@@ -46,6 +60,10 @@ export class Game {
 
   get obstacles(): readonly Obstacle[] {
     return this.field.items;
+  }
+
+  get gems(): readonly Gem[] {
+    return this.gemField.items;
   }
 
   get canRestart(): boolean {
@@ -90,7 +108,10 @@ export class Game {
     this.phase = 'playing';
     this.player = new Player();
     this.field = new ObstacleField(this.random);
+    this.gemField = new GemField(this.random);
     this.elapsed = 0;
+    this.gemPoints = 0;
+    this.gemCount = 0;
     this.sinceGameOver = 0;
     this.isNewBest = false;
     return ['started'];
@@ -101,7 +122,13 @@ export class Game {
     this.elapsed += dt;
     this.distance += this.speed * dt;
     this.player.update(dt);
-    this.field.update(dt, this.speed);
+    this.gemField.update(dt, this.speed);
+    const spawned = this.field.update(dt, this.speed);
+    if (spawned) this.gemField.spawnOver(spawned, this.speed);
+
+    // Quem bate não leva a gema do mesmo instante.
+    const hit = this.obstacles.some((o) => overlaps(this.player.hitbox, obstacleHitbox(o)));
+    if (!hit) events.push(...this.collectGems());
 
     if (this.score > this.best) {
       // Na primeira partida não há recorde a bater, então não há o que comemorar.
@@ -110,11 +137,19 @@ export class Game {
       this.best = this.score;
     }
 
-    if (this.obstacles.some((o) => overlaps(this.player.hitbox, obstacleHitbox(o)))) {
+    if (hit) {
       this.phase = 'gameOver';
       this.player.die();
       events.push('died');
     }
     return events;
+  }
+
+  private collectGems(): GameEvent[] {
+    return this.gemField.collect(this.player.hitbox).map(({ kind }) => {
+      this.gemCount++;
+      this.gemPoints += GEMS.kinds[kind].points;
+      return kind === 'gold' ? 'goldCollected' : 'gemCollected';
+    });
   }
 }

@@ -56,6 +56,12 @@ async function main(): Promise<void> {
     doubleJumped: () => {
       audio.play('jump', 1.25);
     },
+    gemCollected: () => {
+      audio.playMelody('gem');
+    },
+    goldCollected: () => {
+      audio.playMelody('gold');
+    },
     recordBeaten: () => {
       audio.play('record');
     },

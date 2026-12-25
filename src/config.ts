@@ -1,6 +1,12 @@
 /** Todos os números do jogo. Distâncias em pixels do mundo, tempos em segundos. */
 
-export const WORLD = { width: 800, height: 600, groundHeight: 48 } as const;
+export const WORLD = {
+  width: 800,
+  height: 600,
+  groundHeight: 48,
+  /** Distância depois da borda direita em que tudo nasce. Cabe a primeira gema do trio. */
+  spawnMargin: 120,
+} as const;
 
 /** Cada pixel da arte ocupa 2x2 pixels do mundo. */
 export const ART_SCALE = 2;
@@ -68,6 +74,23 @@ export const OBSTACLES = {
     leadTime: 0.3,
     hitbox: { offsetX: 4, offsetY: 0, width: 56, height: 188 },
   },
+} as const;
+
+export const GEMS = {
+  width: 30,
+  height: 26,
+  hitbox: { offsetX: 0, offsetY: 0, width: 30, height: 26 },
+  /** Obstáculos que podem ter gemas em cima. */
+  over: ['crate', 'spikes'],
+  /** Chance de um desses obstáculos ter gemas. */
+  chance: 0.5,
+  /** Quando há gemas, chance de ser a dourada em vez do trio. */
+  goldChance: 0.3,
+  /** Segundos entre as gemas do trio e altura da base de cada uma: seguem o arco do pulo. */
+  trio: { spacing: 0.12, altitudes: [130, 150, 130] },
+  /** Fora do alcance do pulo simples e baixa o bastante para o pulo duplo perfeito não passar por cima. */
+  goldAltitude: 265,
+  kinds: { common: { points: 5 }, gold: { points: 25 } },
 } as const;
 
 export const DIFFICULTY = {

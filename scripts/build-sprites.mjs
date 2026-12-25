@@ -73,6 +73,19 @@ await join(
   'column',
   'opossum',
 );
+const gem = await Promise.all(
+  Array.from({ length: 5 }, (_, i) =>
+    sharp(pack(`gem-${i + 1}`))
+      .png()
+      .toBuffer(),
+  ),
+);
+await join(gem, 'column', 'gem');
+// A dourada é a mesma gema com o matiz girado de roxo para amarelo.
+const gold = gem.map((frame) =>
+  sharp(frame).modulate({ hue: 130, saturation: 1.6, brightness: 1.25 }).png().toBuffer(),
+);
+await join(await Promise.all(gold), 'column', 'gem-gold');
 // Chão: um bloco de grama em cima de um de terra.
 await join(
   [await crop(pack('tileset'), 48, 16, 16, 16), await crop(pack('tileset'), 48, 48, 16, 16)],

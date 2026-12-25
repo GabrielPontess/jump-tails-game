@@ -16,9 +16,9 @@ const RISE = 0.3;
 
 /**
  * Jogador automático: calcula o pulo para o ponto mais alto cair sobre o meio do obstáculo.
- * Usa o pulo duplo só nas pilhas.
+ * Usa o pulo duplo nas pilhas e, com `chaseGold`, também para pegar as gemas douradas.
  */
-export function autoplay(game: Game, seconds: number): GameEvent[] {
+export function autoplay(game: Game, seconds: number, chaseGold = false): GameEvent[] {
   const events: GameEvent[] = [];
   const center = PLAYER.x + PLAYER.hitbox.offsetX + PLAYER.hitbox.width / 2;
 
@@ -26,8 +26,10 @@ export function autoplay(game: Game, seconds: number): GameEvent[] {
     const next = game.obstacles.find((o) => o.x + OBSTACLES[o.kind].width / 2 > center);
     if (next) {
       const { width, height, ownSpeed } = OBSTACLES[next.kind];
-      const arrival = (next.x + width / 2 - center) / (game.speed + ownSpeed);
-      const tall = height > 100;
+      const middle = next.x + width / 2;
+      const arrival = (middle - center) / (game.speed + ownSpeed);
+      const underGold = game.gems.some((g) => g.kind === 'gold' && Math.abs(g.x - middle) < width);
+      const tall = height > 100 || (chaseGold && underGold);
       const firstPress = tall ? 2 * RISE : PLAYER.jumpDuration / 2;
       const shouldPress = game.player.onGround ? arrival <= firstPress : tall && arrival <= RISE;
       if (shouldPress) events.push(...game.press());
