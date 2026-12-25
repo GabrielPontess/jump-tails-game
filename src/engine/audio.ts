@@ -37,11 +37,13 @@ export class GameAudio {
     this.music.muted = muted;
   }
 
-  play(effect: Effect): void {
+  /** `rate` acima de 1 deixa o som mais agudo e mais curto. */
+  play(effect: Effect, rate = 1): void {
     const buffer = this.buffers.get(effect);
     if (this.muted || !buffer || this.context?.state !== 'running') return;
     const source = this.context.createBufferSource();
     source.buffer = buffer;
+    source.playbackRate.value = rate;
     source.connect(this.context.destination);
     source.start();
   }
