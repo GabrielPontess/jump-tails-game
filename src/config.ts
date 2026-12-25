@@ -1,6 +1,9 @@
 /** Todos os números do jogo. Distâncias em pixels do mundo, tempos em segundos. */
 
-export const WORLD = { width: 800, height: 600, groundHeight: 45 } as const;
+export const WORLD = { width: 800, height: 600, groundHeight: 48 } as const;
+
+/** Cada pixel da arte ocupa 2x2 pixels do mundo. */
+export const ART_SCALE = 2;
 
 export const STEP = 1 / 60;
 
@@ -17,15 +20,20 @@ export const PLAYER = {
 } as const;
 
 export const OBSTACLES = {
-  pipe: {
-    width: 80,
-    height: 80,
-    hitbox: { offsetX: 6, offsetY: 0, width: 68, height: 76 },
+  crate: {
+    width: 64,
+    height: 64,
+    hitbox: { offsetX: 4, offsetY: 0, width: 56, height: 60 },
   },
   spikes: {
-    width: 78,
-    height: 40,
-    hitbox: { offsetX: 10, offsetY: 0, width: 58, height: 32 },
+    width: 90,
+    height: 20,
+    hitbox: { offsetX: 6, offsetY: 0, width: 78, height: 16 },
+  },
+  opossum: {
+    width: 72,
+    height: 56,
+    hitbox: { offsetX: 8, offsetY: 0, width: 50, height: 36 },
   },
 } as const;
 

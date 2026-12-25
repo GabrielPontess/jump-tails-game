@@ -127,7 +127,7 @@ describe('Game', () => {
     expect(game.phase).toBe('playing');
   });
 
-  it.each([0, 0.99])('é possível sobreviver no sorteio extremo %f', (value) => {
+  it.each([0, 0.5, 0.99])('é possível sobreviver no sorteio extremo %f', (value) => {
     const game = new Game({ random: () => value });
     game.press();
     autoplay(game, 120);

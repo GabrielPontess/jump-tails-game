@@ -1,10 +1,10 @@
 # Jump Tails!
 
-Jogo de corrida infinita no navegador: pule os canos e os espinhos e bata o seu recorde. Feito em TypeScript e Canvas, sem motor de jogo.
+Jogo de corrida infinita no navegador: pule caixas, espinhos e gambás e bata o seu recorde. Feito em TypeScript e Canvas, sem motor de jogo.
 
 **Jogar:** https://gabrielpontess.github.io/jump-tails-game/
 
-![Tails pulando canos e espinhos](docs/demo.gif)
+![Tails pulando caixas, espinhos e um gambá](docs/demo.gif)
 
 | Ação                 | Comando                                 |
 | -------------------- | --------------------------------------- |
@@ -20,14 +20,14 @@ npm install
 npm run dev
 ```
 
-| Comando             | O que faz                                    |
-| ------------------- | -------------------------------------------- |
-| `npm test`          | Testes das regras do jogo                    |
-| `npm run test:e2e`  | Joga o build no navegador, desktop e celular |
-| `npm run lint`      | ESLint e Prettier                            |
-| `npm run typecheck` | Checagem de tipos                            |
-| `npm run build`     | Gera a versão final em `dist/`               |
-| `npm run sprites`   | Refaz os spritesheets a partir dos GIFs      |
+| Comando             | O que faz                                         |
+| ------------------- | ------------------------------------------------- |
+| `npm test`          | Testes das regras do jogo                         |
+| `npm run test:e2e`  | Joga o build no navegador, desktop e celular      |
+| `npm run lint`      | ESLint e Prettier                                 |
+| `npm run typecheck` | Checagem de tipos                                 |
+| `npm run build`     | Gera a versão final em `dist/`                    |
+| `npm run sprites`   | Refaz os spritesheets a partir de `assets-source` |
 
 Para os testes de navegador, rode antes `npx playwright install chromium`.
 
@@ -51,6 +51,8 @@ O `core` não conhece o navegador. Ele recebe comandos e tempo, e devolve evento
 - **Distância mínima proporcional à velocidade.** Sempre há tempo de pousar e pular de novo. Um jogador automático sobrevive 2 minutos nos testes para conferir isso.
 - **Sorteio por parâmetro.** Os testes repetem sempre a mesma partida.
 
+- **Cena em 400x300, ampliada de uma vez.** Cada pixel da arte tem o mesmo tamanho na tela. O texto é desenhado depois, na resolução real.
+
 ## Antes e depois
 
 Este foi um dos meus primeiros projetos. A versão original está no [primeiro commit](https://github.com/GabrielPontess/jump-tails-game/tree/71c0eae).
@@ -64,6 +66,8 @@ Este foi um dos meus primeiros projetos. A versão original está no [primeiro c
 
 ## Créditos
 
-Projeto de fã, sem fins comerciais e sem vínculo com a Sega. Tails e a franquia Sonic pertencem à Sega. Imagens e sons pertencem aos seus autores.
+Projeto de fã, sem fins comerciais e sem vínculo com a Sega. Tails e a franquia Sonic pertencem à Sega. Os sons pertencem aos seus autores.
+
+Cenário e obstáculos: [Sunny Land](https://ansimuz.itch.io/sunny-land-pixel-game-art), de Luis Zuno (@ansimuz), em domínio público (CC0).
 
 Fonte: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P), licença OFL.

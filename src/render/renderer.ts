@@ -1,31 +1,61 @@
-import { OBSTACLES, PLAYER, WORLD } from '../config';
+import { ART_SCALE, OBSTACLES, PLAYER, WORLD } from '../config';
 import type { Game } from '../core/game';
 import type { Images } from '../engine/assets';
 import { Sprite } from './sprite';
 
 export const FONT = '"Press Start 2P"';
 
-const GROUND_Y = WORLD.height - WORLD.groundHeight;
-const GRASS_HEIGHT = 50;
-const TILE_OVERLAP = 3;
-const CLOUDS_HEIGHT = 360;
-const CLOUDS_SPEED = 20;
+// Medidas da cena, em pixels de arte.
+const SCENE = { width: WORLD.width / ART_SCALE, height: WORLD.height / ART_SCALE } as const;
+const GROUND_Y = SCENE.height - WORLD.groundHeight / ART_SCALE;
+const FOREST_Y = 128;
+const TREE_SPACING = 520;
 
-/** Desenha o estado do jogo. Só lê, nunca altera. */
+/** Velocidade de cada camada em relação ao chão. As mais distantes andam menos. */
+const PARALLAX = { sky: 0.03, forest: 0.2 } as const;
+
+/** Quadro do pulo em que Tails olha para a frente. */
+const FRONT_FRAME = 2;
+const DEATH_TURNS_PER_SECOND = 1.2;
+
+function context2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Este navegador não oferece Canvas 2D.');
+  return ctx;
+}
+
+/** Converte uma medida do mundo em pixels de arte, sempre inteiros. */
+function toArt(value: number): number {
+  return Math.round(value / ART_SCALE);
+}
+
+/**
+ * Desenha o estado do jogo. Só lê, nunca altera.
+ *
+ * A cena é montada no tamanho original da arte e ampliada de uma vez, então todos os
+ * pixels ficam do mesmo tamanho. O texto vai por cima, na resolução da tela.
+ */
 export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
+  private readonly scene: CanvasRenderingContext2D;
   private readonly run: Sprite;
   private readonly jump: Sprite;
+  private readonly opossum: Sprite;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly images: Images,
   ) {
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Este navegador não oferece Canvas 2D.');
-    this.ctx = ctx;
+    this.ctx = context2d(canvas);
+    const sceneCanvas = document.createElement('canvas');
+    sceneCanvas.width = SCENE.width;
+    sceneCanvas.height = SCENE.height;
+    this.scene = context2d(sceneCanvas);
+    this.scene.imageSmoothingEnabled = false;
+
     this.run = new Sprite(images.run, 10, 0.06);
     this.jump = new Sprite(images.jump, 10, 0.04);
+    this.opossum = new Sprite(images.opossum, 6, 0.08);
 
     new ResizeObserver(() => {
       this.resize();
@@ -35,57 +65,69 @@ export class Renderer {
 
   /** `time` é o relógio das animações, em segundos. */
   draw(game: Game, time: number): void {
-    this.drawScenery(game.distance, time);
-    this.drawObstacles(game);
+    this.drawScenery(game.distance);
+    this.drawObstacles(game, time);
     this.drawPlayer(game, time);
+    this.ctx.drawImage(this.scene.canvas, 0, 0, WORLD.width, WORLD.height);
     this.drawScore(game);
     this.drawMessage(game);
   }
 
-  /** Usa a resolução real da tela, para o desenho não ficar borrado. */
+  /** Amplia a cena por um número inteiro que cubra a tela, para não deformar os pixels. */
   private resize(): void {
-    const scale = (this.canvas.clientWidth * window.devicePixelRatio) / WORLD.width;
-    this.canvas.width = Math.round(WORLD.width * scale);
-    this.canvas.height = Math.round(WORLD.height * scale);
-    this.ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    this.ctx.imageSmoothingQuality = 'high';
+    const needed = (this.canvas.clientWidth * window.devicePixelRatio) / SCENE.width;
+    const zoom = Math.max(1, Math.ceil(needed));
+    this.canvas.width = SCENE.width * zoom;
+    this.canvas.height = SCENE.height * zoom;
+    this.ctx.scale(zoom / ART_SCALE, zoom / ART_SCALE);
+    this.ctx.imageSmoothingEnabled = false;
   }
 
-  private drawScenery(distance: number, time: number): void {
-    const { background, clouds, grass } = this.images;
-    const width = (background.naturalWidth / background.naturalHeight) * WORLD.height;
-    this.ctx.drawImage(background, 0, 0, width, WORLD.height);
-    this.drawTiled(clouds, time * CLOUDS_SPEED, 0, CLOUDS_HEIGHT);
-    this.drawTiled(grass, distance, WORLD.height - GRASS_HEIGHT, GRASS_HEIGHT);
+  private drawScenery(distance: number): void {
+    const { sky, forest, tree, ground } = this.images;
+    this.drawTiled(sky, distance * PARALLAX.sky, 0);
+    this.drawTiled(forest, distance * PARALLAX.forest, FOREST_Y);
+    this.drawTiled(tree, distance, GROUND_Y - tree.naturalHeight + 1, TREE_SPACING);
+    this.drawTiled(ground, distance, GROUND_Y);
   }
 
-  private drawTiled(image: HTMLImageElement, offset: number, y: number, height: number): void {
-    // A segunda cópia cobre a borda transparente da primeira, senão a emenda aparece.
-    const period = WORLD.width - TILE_OVERLAP;
-    const x = -(offset % period) - TILE_OVERLAP;
-    for (const tileX of [x, x + period, x + 2 * period]) {
-      if (tileX < WORLD.width) this.ctx.drawImage(image, tileX, y, WORLD.width, height);
+  /** Repete a imagem na horizontal, a cada `spacing` pixels de arte. */
+  private drawTiled(
+    image: HTMLImageElement,
+    offset: number,
+    y: number,
+    spacing = image.naturalWidth,
+  ): void {
+    for (let x = -(toArt(offset) % spacing); x < SCENE.width; x += spacing) {
+      this.scene.drawImage(image, x, y);
     }
   }
 
-  private drawObstacles(game: Game): void {
+  private drawObstacles(game: Game, time: number): void {
     for (const { kind, x } of game.obstacles) {
-      const { width, height } = OBSTACLES[kind];
-      this.ctx.drawImage(this.images[kind], x, GROUND_Y - height, width, height);
+      const left = toArt(x);
+      const top = GROUND_Y - toArt(OBSTACLES[kind].height);
+      if (kind === 'opossum') this.opossum.draw(this.scene, time, left, top);
+      else this.scene.drawImage(this.images[kind], left, top);
     }
   }
 
   private drawPlayer(game: Game, time: number): void {
-    const { x, width, height } = PLAYER;
-    const y = GROUND_Y - height - game.player.altitude;
-    if (game.phase === 'gameOver') {
-      const { death } = this.images;
-      const deathHeight = (death.naturalHeight / death.naturalWidth) * width;
-      this.ctx.drawImage(death, x, y + height - deathHeight, width, deathHeight);
-    } else {
-      const sprite = game.player.onGround ? this.run : this.jump;
-      sprite.draw(this.ctx, time, x, y, width, height);
-    }
+    const x = toArt(PLAYER.x);
+    const y = GROUND_Y - toArt(PLAYER.height + game.player.altitude);
+    if (game.phase === 'gameOver') this.drawFall(x, y, game.sinceGameOver);
+    else (game.player.onGround ? this.run : this.jump).draw(this.scene, time, x, y);
+  }
+
+  private drawFall(x: number, y: number, elapsed: number): void {
+    const { scene, jump } = this;
+    const centerX = jump.width / 2;
+    const centerY = jump.height / 2;
+    scene.save();
+    scene.translate(x + centerX, y + centerY);
+    scene.rotate(-elapsed * DEATH_TURNS_PER_SECOND * 2 * Math.PI);
+    jump.drawFrame(scene, FRONT_FRAME, -centerX, -centerY);
+    scene.restore();
   }
 
   private drawScore(game: Game): void {
