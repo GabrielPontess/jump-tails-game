@@ -10,6 +10,7 @@ const IMAGES = {
   crate: 'crate.png',
   spikes: 'spikes.png',
   opossum: 'opossum.png',
+  eagle: 'eagle.png',
   gem: 'gem.png',
   gemGold: 'gem-gold.png',
   run: 'tails-run.png',
