@@ -23,7 +23,10 @@ export function autoplay(game: Game, seconds: number, chaseGold = false): GameEv
   const center = PLAYER.x + PLAYER.hitbox.offsetX + PLAYER.hitbox.width / 2;
 
   for (let i = 0; i < Math.round(seconds / STEP) && game.phase === 'playing'; i++) {
-    const next = game.obstacles.find((o) => o.x + OBSTACLES[o.kind].width / 2 > center);
+    // A águia passa por cima de quem está no chão, então não pede pulo.
+    const next = game.obstacles.find(
+      (o) => o.kind !== 'eagle' && o.x + OBSTACLES[o.kind].width / 2 > center,
+    );
     if (next) {
       const { width, height, ownSpeed } = OBSTACLES[next.kind];
       const middle = next.x + width / 2;

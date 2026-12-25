@@ -42,6 +42,7 @@ export class Renderer {
   private readonly run: Sprite;
   private readonly jump: Sprite;
   private readonly opossum: Sprite;
+  private readonly eagle: Sprite;
   private readonly gems: Record<GemKind, Sprite>;
 
   constructor(
@@ -58,6 +59,7 @@ export class Renderer {
     this.run = new Sprite(images.run, 10, 0.06);
     this.jump = new Sprite(images.jump, 10, 0.04);
     this.opossum = new Sprite(images.opossum, 6, 0.08);
+    this.eagle = new Sprite(images.eagle, 4, 0.1);
     this.gems = {
       common: new Sprite(images.gem, 5, 0.1),
       gold: new Sprite(images.gemGold, 5, 0.1),
@@ -115,8 +117,9 @@ export class Renderer {
   private drawObstacles(game: Game, time: number): void {
     for (const { kind, x } of game.obstacles) {
       const left = toArt(x);
-      const top = GROUND_Y - toArt(OBSTACLES[kind].height);
+      const top = GROUND_Y - toArt(OBSTACLES[kind].altitude + OBSTACLES[kind].height);
       if (kind === 'opossum') this.opossum.draw(this.scene, time, left, top);
+      else if (kind === 'eagle') this.eagle.draw(this.scene, time, left, top);
       else if (kind === 'spikes') this.scene.drawImage(this.images.spikes, left, top);
       else this.drawCrates(left, top);
     }

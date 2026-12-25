@@ -18,7 +18,8 @@ export const SPAWN_X = WORLD.width + WORLD.spawnMargin;
 const KINDS = Object.keys(OBSTACLES) as ObstacleKind[];
 
 export function obstacleHitbox({ kind, x }: Obstacle): Rect {
-  return hitboxAt(x, 0, OBSTACLES[kind].hitbox);
+  const { altitude, hitbox } = OBSTACLES[kind];
+  return hitboxAt(x, altitude, hitbox);
 }
 
 /**

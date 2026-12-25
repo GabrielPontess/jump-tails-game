@@ -73,6 +73,17 @@ await join(
   'column',
   'opossum',
 );
+await join(
+  await Promise.all(
+    Array.from({ length: 4 }, (_, i) =>
+      sharp(pack(`eagle-attack-${i + 1}`))
+        .png()
+        .toBuffer(),
+    ),
+  ),
+  'column',
+  'eagle',
+);
 const gem = await Promise.all(
   Array.from({ length: 5 }, (_, i) =>
     sharp(pack(`gem-${i + 1}`))

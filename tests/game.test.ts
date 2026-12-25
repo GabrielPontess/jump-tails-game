@@ -102,8 +102,13 @@ describe('Game', () => {
     (seed) => {
       const game = new Game({ random: seeded(seed) });
       game.press();
-      autoplay(game, 120);
+      let sawEagle = false;
+      for (let second = 0; second < 120; second++) {
+        autoplay(game, 1);
+        sawEagle ||= game.obstacles.some(({ kind }) => kind === 'eagle');
+      }
       expect(game.phase).toBe('playing');
+      expect(sawEagle).toBe(true);
     },
   );
 
