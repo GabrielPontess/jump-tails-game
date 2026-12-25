@@ -36,7 +36,7 @@ export class ObstacleField {
   }
 
   private spawn(speed: number): void {
-    const kind = KINDS[Math.floor(this.random() * KINDS.length)] ?? 'pipe';
+    const kind = KINDS[Math.floor(this.random() * KINDS.length)] ?? 'crate';
     this.items = [...this.items, { kind, x: WORLD.width }];
     const extra = this.random() * DIFFICULTY.maxExtraTime * speed;
     this.untilNext = OBSTACLES[kind].width + minGap(speed) + extra;

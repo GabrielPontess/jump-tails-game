@@ -34,13 +34,14 @@ describe('ObstacleField', () => {
     expect(field.items[0]?.x).toBeCloseTo(before - 60);
   });
 
-  it('sorteia entre cano e espinhos', () => {
-    const pipe = new ObstacleField(() => 0);
-    const spikes = new ObstacleField(() => 0.99);
-    pipe.update(STEP, 600);
-    spikes.update(STEP, 600);
-    expect(pipe.items[0]?.kind).toBe('pipe');
-    expect(spikes.items[0]?.kind).toBe('spikes');
+  it.each([
+    [0, 'crate'],
+    [0.5, 'spikes'],
+    [0.99, 'opossum'],
+  ])('o sorteio %f cria o obstáculo %s', (value, kind) => {
+    const field = new ObstacleField(() => value);
+    field.update(STEP, 600);
+    expect(field.items[0]?.kind).toBe(kind);
   });
 
   it('respeita a distância mínima e descarta o que saiu da tela', () => {

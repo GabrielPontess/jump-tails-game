@@ -23,11 +23,12 @@ export class Game {
   player = new Player();
   /** Distância total percorrida. Move o cenário. */
   distance = 0;
+  /** Segundos desde a derrota. */
+  sinceGameOver = 0;
 
   private readonly random: Random;
   private field: ObstacleField;
   private elapsed = 0;
-  private sinceGameOver = 0;
 
   constructor({ best = 0, random = Math.random }: GameOptions = {}) {
     this.best = best;

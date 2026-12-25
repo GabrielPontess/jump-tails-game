@@ -3,14 +3,15 @@ export function assetUrl(path: string): string {
 }
 
 const IMAGES = {
-  background: 'background.jpg',
-  clouds: 'clouds.png',
-  grass: 'grass.png',
-  pipe: 'pipe.png',
+  sky: 'sky.png',
+  forest: 'forest.png',
+  tree: 'tree.png',
+  ground: 'ground.png',
+  crate: 'crate.png',
   spikes: 'spikes.png',
+  opossum: 'opossum.png',
   run: 'tails-run.png',
   jump: 'tails-jump.png',
-  death: 'tails-death.png',
 } as const;
 
 export type Images = Record<keyof typeof IMAGES, HTMLImageElement>;
