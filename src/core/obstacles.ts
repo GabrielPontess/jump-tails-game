@@ -12,6 +12,9 @@ export interface Obstacle {
 /** Devolve um número em [0, 1), como `Math.random`. */
 export type Random = () => number;
 
+/** Onde os obstáculos nascem, fora da tela. */
+export const SPAWN_X = WORLD.width + WORLD.spawnMargin;
+
 const KINDS = Object.keys(OBSTACLES) as ObstacleKind[];
 
 export function obstacleHitbox({ kind, x }: Obstacle): Rect {
@@ -25,7 +28,7 @@ export function obstacleHitbox({ kind, x }: Obstacle): Rect {
  */
 function approachGap(kind: ObstacleKind, speed: number): number {
   const { ownSpeed, leadTime } = OBSTACLES[kind];
-  const catchUp = ((WORLD.width - PLAYER.x) * ownSpeed) / (speed + ownSpeed);
+  const catchUp = ((SPAWN_X - PLAYER.x) * ownSpeed) / (speed + ownSpeed);
   return catchUp + leadTime * speed;
 }
 
@@ -40,24 +43,27 @@ export class ObstacleField {
     this.nextKind = this.pickKind();
   }
 
-  update(dt: number, speed: number): void {
+  /** Devolve o obstáculo que acabou de entrar, se houver. */
+  update(dt: number, speed: number): Obstacle | null {
     this.elapsed += dt;
     this.items = this.items
       .map(({ kind, x }) => ({ kind, x: x - (speed + OBSTACLES[kind].ownSpeed) * dt }))
       .filter(({ kind, x }) => x + OBSTACLES[kind].width > 0);
 
     this.untilNext -= speed * dt;
-    if (this.untilNext <= 0) this.spawn(speed);
+    return this.untilNext <= 0 ? this.spawn(speed) : null;
   }
 
-  private spawn(speed: number): void {
+  private spawn(speed: number): Obstacle {
     const kind = this.nextKind;
-    this.items = [...this.items, { kind, x: WORLD.width }];
+    const obstacle = { kind, x: SPAWN_X };
+    this.items = [...this.items, obstacle];
 
     const extra = this.random() * DIFFICULTY.maxExtraTime * speed;
     this.nextKind = this.pickKind();
     this.untilNext =
       OBSTACLES[kind].width + minGap(speed) + extra + approachGap(this.nextKind, speed);
+    return obstacle;
   }
 
   private pickKind(): ObstacleKind {
