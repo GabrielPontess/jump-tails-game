@@ -1,0 +1,69 @@
+# Jump Tails!
+
+Jogo de corrida infinita no navegador: pule os canos e os espinhos e bata o seu recorde. Feito em TypeScript e Canvas, sem motor de jogo.
+
+**Jogar:** https://gabrielpontess.github.io/jump-tails-game/
+
+![Tails pulando canos e espinhos](docs/demo.gif)
+
+| Ação                 | Comando                                 |
+| -------------------- | --------------------------------------- |
+| Começar e pular      | Espaço, seta para cima, clique ou toque |
+| Ligar e desligar som | `M` ou o botão na tela                  |
+
+## Como rodar
+
+Precisa do Node 22.12 ou mais novo.
+
+```
+npm install
+npm run dev
+```
+
+| Comando             | O que faz                                    |
+| ------------------- | -------------------------------------------- |
+| `npm test`          | Testes das regras do jogo                    |
+| `npm run test:e2e`  | Joga o build no navegador, desktop e celular |
+| `npm run lint`      | ESLint e Prettier                            |
+| `npm run typecheck` | Checagem de tipos                            |
+| `npm run build`     | Gera a versão final em `dist/`               |
+| `npm run sprites`   | Refaz os spritesheets a partir dos GIFs      |
+
+Para os testes de navegador, rode antes `npx playwright install chromium`.
+
+## Arquitetura
+
+```
+src/
+  core/     regras: pulo, obstáculos, colisão, dificuldade e placar
+  engine/   navegador: loop, comandos, áudio, imagens e armazenamento
+  render/   desenho no canvas
+  config.ts todos os números do jogo
+  main.ts   liga as partes
+```
+
+O `core` não conhece o navegador. Ele recebe comandos e tempo, e devolve eventos como `jumped` e `died`. O `main.ts` reage aos eventos com som e texto. O ESLint barra o uso de DOM dentro do `core`.
+
+## Decisões
+
+- **Passo fixo de 1/60 s.** O jogo roda igual em telas de 60 e 144 Hz.
+- **Pulo definido por altura e duração.** Gravidade e impulso são calculados, então dá para ajustar o pulo sem tentativa e erro.
+- **Distância mínima proporcional à velocidade.** Sempre há tempo de pousar e pular de novo. Um jogador automático sobrevive 2 minutos nos testes para conferir isso.
+- **Sorteio por parâmetro.** Os testes repetem sempre a mesma partida.
+
+## Antes e depois
+
+Este foi um dos meus primeiros projetos. A versão original está no [primeiro commit](https://github.com/GabrielPontess/jump-tails-game/tree/71c0eae).
+
+| Antes                                         | Depois                                        |
+| --------------------------------------------- | --------------------------------------------- |
+| Pulo e obstáculo em animações CSS             | Simulação própria, desenhada no canvas        |
+| Colisão lida da posição dos elementos na tela | Colisão calculada no `core`, com testes       |
+| Placar com erro, sempre em zero               | Placar, recorde salvo e dificuldade crescente |
+| Recarregar a página para jogar de novo        | Reinício, pausa, som com mudo e toque         |
+
+## Créditos
+
+Projeto de fã, sem fins comerciais e sem vínculo com a Sega. Tails e a franquia Sonic pertencem à Sega. Imagens e sons pertencem aos seus autores.
+
+Fonte: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P), licença OFL.

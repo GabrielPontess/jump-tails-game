@@ -1,21 +1,23 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-    <link rel="stylesheet" href="./css/style.css">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Corra, pule e bata o seu recorde. Jogo de navegador em TypeScript e Canvas."
+    />
+    <meta name="theme-color" content="#3b3753" />
+    <link rel="icon" type="image/png" href="/assets/images/tails-death.png" />
     <title>Jump Tails!</title>
-</head>
-<body>
-    <div class="class game-board">
-         <span class="score">Score: 0000</span>
-         <img src="./images/clouds.png" class="clouds">
-         <img src="./images/tails-run.gif" class="tails">
-         <img src="./images/pipe.png" class="pipe">
-         <img src="./images/grass.png" class="grass">
-    </div>
-<script src="./js/script.js"></script>
-</body>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main id="stage" class="stage">
+      <canvas id="game" role="img" aria-label="Jump Tails: pule os canos e os espinhos"></canvas>
+      <button id="mute" class="mute" type="button" aria-pressed="false">Som: ligado</button>
+    </main>
+    <p class="help">Espaço, seta para cima ou toque para pular. M liga e desliga o som.</p>
+    <p id="status" class="visually-hidden" role="status"></p>
+  </body>
 </html>
