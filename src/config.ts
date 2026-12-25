@@ -38,10 +38,10 @@ export const OBSTACLES = {
 } as const;
 
 export const DIFFICULTY = {
-  initialSpeed: 587,
-  maxSpeed: 1000,
-  /** Quanto a velocidade sobe a cada segundo. */
-  acceleration: 7,
+  initialSpeed: 480,
+  maxSpeed: 1100,
+  /** Ritmo da subida: neste tempo, a velocidade percorre 63% do caminho até o limite. */
+  rampTime: 40,
   /** Folga para reagir entre pousar e pular de novo. */
   reactionTime: 0.35,
   /** Tempo extra máximo, sorteado, entre dois obstáculos. */

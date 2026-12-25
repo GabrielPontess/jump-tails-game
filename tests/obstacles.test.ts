@@ -4,10 +4,19 @@ import { minGap, speedAt } from '../src/core/difficulty';
 import { ObstacleField } from '../src/core/obstacles';
 
 describe('dificuldade', () => {
-  it('começa na velocidade inicial, cresce e respeita o limite', () => {
+  it('começa na velocidade inicial e nunca passa do limite', () => {
     expect(speedAt(0)).toBe(DIFFICULTY.initialSpeed);
-    expect(speedAt(10)).toBeGreaterThan(speedAt(5));
-    expect(speedAt(10_000)).toBe(DIFFICULTY.maxSpeed);
+    expect(speedAt(10_000)).toBeLessThanOrEqual(DIFFICULTY.maxSpeed);
+  });
+
+  it('cresce a cada segundo nos primeiros 3 minutos', () => {
+    for (let second = 1; second <= 180; second++) {
+      expect(speedAt(second)).toBeGreaterThan(speedAt(second - 1));
+    }
+  });
+
+  it('já dá para notar a diferença em 10 segundos', () => {
+    expect(speedAt(10) / speedAt(0)).toBeGreaterThan(1.25);
   });
 
   it('sempre deixa tempo de pousar entre dois obstáculos', () => {
