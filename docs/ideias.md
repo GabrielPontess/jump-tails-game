@@ -8,7 +8,6 @@ Nada aqui está decidido. A ordem dentro de cada grupo é a sugerida.
 | -------------- | ------------------------------------------------------------------------------------------------- | -------- |
 | Pisar no gambá | Cair em cima dele o derrota, dá pontos e impulsiona Tails. De lado, continua encerrando a partida | Médio    |
 | Escudo         | Item raro que aguenta uma batida. Reaproveita a base das gemas                                    | Pequeno  |
-| Águia          | Voa na altura do pulo. Às vezes o certo é ficar no chão                                           | Médio    |
 | Combo de gemas | Pegar em sequência multiplica o valor. Perder uma zera                                            | Pequeno  |
 | Ímã            | Item raro que puxa as gemas por alguns segundos                                                   | Médio    |
 | Voo de Tails   | Segurar o botão no ar faz Tails planar. Falta o desenho                                           | Médio    |
