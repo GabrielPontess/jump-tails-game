@@ -1,4 +1,4 @@
-import { ART_SCALE, OBSTACLES, PLAYER, WORLD } from '../config';
+import { ART_SCALE, DIFFICULTY, OBSTACLES, PLAYER, WORLD } from '../config';
 import type { Game } from '../core/game';
 import type { Images } from '../engine/assets';
 import { Sprite } from './sprite';
@@ -116,7 +116,12 @@ export class Renderer {
     const x = toArt(PLAYER.x);
     const y = GROUND_Y - toArt(PLAYER.height + game.player.altitude);
     if (game.phase === 'gameOver') this.drawFall(x, y, game.sinceGameOver);
-    else (game.player.onGround ? this.run : this.jump).draw(this.scene, time, x, y);
+    else if (!game.player.onGround) this.jump.draw(this.scene, time, x, y);
+    else {
+      // Os passos seguem a distância, então Tails corre mais rápido junto com o jogo.
+      const runTime = game.phase === 'ready' ? time : game.distance / DIFFICULTY.initialSpeed;
+      this.run.draw(this.scene, runTime, x, y);
+    }
   }
 
   private drawFall(x: number, y: number, elapsed: number): void {
