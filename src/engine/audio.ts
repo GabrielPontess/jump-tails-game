@@ -4,6 +4,18 @@ const EFFECTS = { jump: 'no.mp3', death: 'screaming.mp3', record: 'got-it.mp3' }
 
 export type Effect = keyof typeof EFFECTS;
 
+/** Notas dos sons gerados por código, em Hz. */
+const MELODIES = {
+  gem: [988, 1319],
+  gold: [1047, 1319, 1568, 2093],
+} as const;
+
+type Melody = keyof typeof MELODIES;
+
+const NOTE_DURATION = 0.07;
+/** Mais alto que a trilha e mais baixo que o pulo, que toca junto. */
+const MELODY_VOLUME = 0.22;
+
 /**
  * Efeitos usam Web Audio, que toca sem atraso e pode sobrepor sons.
  * A trilha usa um elemento de áudio, que toca enquanto baixa.
@@ -48,18 +60,22 @@ export class GameAudio {
     source.start();
   }
 
-  /** Bipe de duas notas, gerado na hora. `pitch` é a frequência da primeira, em Hz. */
-  chime(pitch: number): void {
+  /** Toca as notas da melodia em sequência, geradas na hora. A última ressoa até sumir. */
+  playMelody(melody: Melody): void {
     const { context } = this;
     if (this.muted || context?.state !== 'running') return;
+    const notes = MELODIES[melody];
     const start = context.currentTime;
-    const end = start + 0.18;
+    const lastNote = start + (notes.length - 1) * NOTE_DURATION;
+    const end = lastNote + 0.35;
     const oscillator = context.createOscillator();
     const volume = context.createGain();
     oscillator.type = 'square';
-    oscillator.frequency.setValueAtTime(pitch, start);
-    oscillator.frequency.setValueAtTime(pitch * 1.5, start + 0.06);
-    volume.gain.setValueAtTime(0.06, start);
+    notes.forEach((pitch, i) => {
+      oscillator.frequency.setValueAtTime(pitch, start + i * NOTE_DURATION);
+    });
+    volume.gain.setValueAtTime(MELODY_VOLUME, start);
+    volume.gain.setValueAtTime(MELODY_VOLUME, lastNote);
     volume.gain.exponentialRampToValueAtTime(0.001, end);
     oscillator.connect(volume).connect(context.destination);
     oscillator.start(start);

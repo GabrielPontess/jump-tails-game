@@ -57,10 +57,10 @@ async function main(): Promise<void> {
       audio.play('jump', 1.25);
     },
     gemCollected: () => {
-      audio.chime(880);
+      audio.playMelody('gem');
     },
     goldCollected: () => {
-      audio.chime(1320);
+      audio.playMelody('gold');
     },
     recordBeaten: () => {
       audio.play('record');
