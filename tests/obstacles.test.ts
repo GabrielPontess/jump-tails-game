@@ -52,32 +52,55 @@ function measureArrivals(field: ObstacleField, speed: number, seconds: number) {
   return arrivals;
 }
 
-/** Tenta passar por uma pilha de 3 apertando nos momentos dados, em segundos. */
-function clearsStack3(speed: number, presses: number[]): boolean {
+/** Encontra um obstáculo apertando nos momentos dados, em segundos. */
+function face(kind: ObstacleKind, speed: number, presses: number[]): 'hit' | 'over' | 'under' {
   const player = new Player();
   const pending = [...presses];
+  const { ownSpeed, width } = OBSTACLES[kind];
+  let result: 'over' | 'under' = 'under';
   let x: number = WORLD.width;
-  for (let time = 0; x > -OBSTACLES.stack3.width; time += STEP) {
+  for (let time = 0; x > -width; time += STEP) {
     if (pending[0] !== undefined && time >= pending[0]) {
       player.jump();
       pending.shift();
     }
     player.update(STEP);
-    x -= speed * STEP;
-    if (overlaps(player.hitbox, obstacleHitbox({ kind: 'stack3', x }))) return false;
+    x -= (speed + ownSpeed) * STEP;
+    const area = obstacleHitbox({ kind, x });
+    if (overlaps(player.hitbox, area)) return 'hit';
+    // Na mesma coluna do obstáculo, com os pés acima dele.
+    const sameColumn = overlaps({ ...player.hitbox, y: 0 }, { ...area, y: 0 });
+    if (sameColumn && player.altitude >= area.y + area.height) result = 'over';
   }
-  return true;
+  return result;
 }
+
+const MOMENTS = Array.from({ length: 120 }, (_, i) => i * STEP);
+const doubleJumps = (kind: ObstacleKind, speed: number) =>
+  MOMENTS.map((first) => face(kind, speed, [first, first + 0.3]));
 
 describe('pilha de 3', () => {
   it.each(SPEEDS)(
     'a %i px/s, não passa com nenhum pulo simples, mas passa com o duplo',
     (speed) => {
-      const moments = Array.from({ length: 120 }, (_, i) => i * STEP);
-      expect(moments.filter((first) => clearsStack3(speed, [first]))).toEqual([]);
-      expect(moments.some((first) => clearsStack3(speed, [first, first + 0.3]))).toBe(true);
+      expect(MOMENTS.filter((first) => face('stack3', speed, [first]) !== 'hit')).toEqual([]);
+      expect(doubleJumps('stack3', speed)).toContain('over');
     },
   );
+});
+
+describe('águia', () => {
+  it.each(SPEEDS)('a %i px/s, passa por cima de quem fica no chão', (speed) => {
+    expect(face('eagle', speed, [])).toBe('under');
+  });
+
+  it.each(SPEEDS)('a %i px/s, acerta o pulo simples, e só o duplo passa por cima', (speed) => {
+    const simple = MOMENTS.map((first) => face('eagle', speed, [first]));
+    expect(simple).not.toContain('over');
+    // Pular é perigoso por pelo menos meio segundo.
+    expect(simple.filter((result) => result === 'hit').length * STEP).toBeGreaterThan(0.5);
+    expect(doubleJumps('eagle', speed)).toContain('over');
+  });
 });
 
 describe('ObstacleField', () => {
@@ -116,7 +139,7 @@ describe('ObstacleField', () => {
 
   it.each(SPEEDS)('a %i px/s, há tempo para pular qualquer sequência', (speed) => {
     // Passa por todos os tipos, sempre com a folga mínima.
-    const kinds = [0, 0.3, 0.5, 0.7, 0.99];
+    const kinds = [0, 0.2, 0.4, 0.55, 0.7, 0.99];
     let calls = 0;
     const field = new ObstacleField(() =>
       calls++ % 2 === 0 ? (kinds[(calls >> 1) % kinds.length] ?? 0) : 0,
@@ -129,7 +152,7 @@ describe('ObstacleField', () => {
     expect(new Set(arrivals.map(({ kind }) => kind)).size).toBe(Object.keys(OBSTACLES).length);
   });
 
-  it.each([1, 2, 3])('as pilhas só entram depois da hora (semente %i)', (seed) => {
+  it.each([1, 2, 3])('as pilhas e a águia só entram depois da hora (semente %i)', (seed) => {
     const field = new ObstacleField(seeded(seed));
     const firstSeen = new Map<string, number>();
     for (let time = 0; time < 90; time += STEP) {
@@ -137,6 +160,7 @@ describe('ObstacleField', () => {
       for (const { kind } of field.items) if (!firstSeen.has(kind)) firstSeen.set(kind, time);
     }
     expect(firstSeen.get('stack2')).toBeGreaterThanOrEqual(OBSTACLES.stack2.unlockAt);
+    expect(firstSeen.get('eagle')).toBeGreaterThanOrEqual(OBSTACLES.eagle.unlockAt);
     expect(firstSeen.get('stack3')).toBeGreaterThanOrEqual(OBSTACLES.stack3.unlockAt);
   });
 

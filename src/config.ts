@@ -28,6 +28,7 @@ export const PLAYER = {
 } as const;
 
 /**
+ * - `altitude`: altura da base do desenho em relação ao chão.
  * - `ownSpeed`: velocidade do obstáculo em direção ao jogador, somada à do chão.
  * - `unlockAt`: segundo da partida em que o obstáculo passa a ser sorteado.
  * - `leadTime`: segundos a mais antes dele, para dar tempo de ganhar altura.
@@ -36,6 +37,7 @@ export const OBSTACLES = {
   crate: {
     width: 64,
     height: 64,
+    altitude: 0,
     ownSpeed: 0,
     unlockAt: 0,
     leadTime: 0,
@@ -44,6 +46,7 @@ export const OBSTACLES = {
   spikes: {
     width: 90,
     height: 20,
+    altitude: 0,
     ownSpeed: 0,
     unlockAt: 0,
     leadTime: 0,
@@ -52,6 +55,7 @@ export const OBSTACLES = {
   opossum: {
     width: 72,
     height: 56,
+    altitude: 0,
     ownSpeed: 160,
     unlockAt: 0,
     leadTime: 0,
@@ -60,15 +64,27 @@ export const OBSTACLES = {
   stack2: {
     width: 64,
     height: 128,
+    altitude: 0,
     ownSpeed: 0,
     unlockAt: 15,
     leadTime: 0.15,
     hitbox: { offsetX: 4, offsetY: 0, width: 56, height: 124 },
   },
+  /** Passa por cima de quem fica no chão. Do pulo, só o duplo escapa por cima dela. */
+  eagle: {
+    width: 80,
+    height: 82,
+    altitude: 104,
+    ownSpeed: 120,
+    unlockAt: 20,
+    leadTime: 0,
+    hitbox: { offsetX: 14, offsetY: 6, width: 50, height: 40 },
+  },
   /** Mais alta que o pulo simples: só passa com o pulo duplo. */
   stack3: {
     width: 64,
     height: 192,
+    altitude: 0,
     ownSpeed: 0,
     unlockAt: 30,
     leadTime: 0.3,
