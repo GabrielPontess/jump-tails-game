@@ -19,18 +19,21 @@ export function obstacleHitbox({ kind, x }: Obstacle): Rect {
 }
 
 /**
- * Distância extra antes de um obstáculo que corre. No caminho até o jogador ele se aproxima
- * do obstáculo da frente, e sem essa folga os dois chegariam juntos demais para pular.
+ * Distância extra antes de um obstáculo, por dois motivos:
+ * - os que correm se aproximam do obstáculo da frente no caminho até o jogador;
+ * - os altos exigem começar o pulo mais cedo.
  */
-function catchUpGap(kind: ObstacleKind, speed: number): number {
-  const { ownSpeed } = OBSTACLES[kind];
-  return ((WORLD.width - PLAYER.x) * ownSpeed) / (speed + ownSpeed);
+function approachGap(kind: ObstacleKind, speed: number): number {
+  const { ownSpeed, leadTime } = OBSTACLES[kind];
+  const catchUp = ((WORLD.width - PLAYER.x) * ownSpeed) / (speed + ownSpeed);
+  return catchUp + leadTime * speed;
 }
 
 export class ObstacleField {
   items: readonly Obstacle[] = [];
   /** Distância que falta percorrer até o próximo obstáculo entrar. */
   private untilNext = 0;
+  private elapsed = 0;
   private nextKind: ObstacleKind;
 
   constructor(private readonly random: Random) {
@@ -38,6 +41,7 @@ export class ObstacleField {
   }
 
   update(dt: number, speed: number): void {
+    this.elapsed += dt;
     this.items = this.items
       .map(({ kind, x }) => ({ kind, x: x - (speed + OBSTACLES[kind].ownSpeed) * dt }))
       .filter(({ kind, x }) => x + OBSTACLES[kind].width > 0);
@@ -53,10 +57,11 @@ export class ObstacleField {
     const extra = this.random() * DIFFICULTY.maxExtraTime * speed;
     this.nextKind = this.pickKind();
     this.untilNext =
-      OBSTACLES[kind].width + minGap(speed) + extra + catchUpGap(this.nextKind, speed);
+      OBSTACLES[kind].width + minGap(speed) + extra + approachGap(this.nextKind, speed);
   }
 
   private pickKind(): ObstacleKind {
-    return KINDS[Math.floor(this.random() * KINDS.length)] ?? 'crate';
+    const unlocked = KINDS.filter((kind) => this.elapsed >= OBSTACLES[kind].unlockAt);
+    return unlocked[Math.floor(this.random() * unlocked.length)] ?? 'crate';
   }
 }

@@ -5,23 +5,35 @@ import { hitboxAt, type Rect } from './collision';
 const GRAVITY = (8 * PLAYER.jumpHeight) / PLAYER.jumpDuration ** 2;
 const JUMP_VELOCITY = (4 * PLAYER.jumpHeight) / PLAYER.jumpDuration;
 
+const DOUBLE_JUMP_VELOCITY = Math.sqrt(2 * GRAVITY * PLAYER.doubleJumpHeight);
+
+export type Jump = 'jump' | 'double';
+
 export class Player {
   /** Altura dos pés em relação ao chão. Fica negativa quando o jogador cai da tela. */
   altitude = 0;
   onGround = true;
   private alive = true;
+  private canDouble = false;
   private velocity = 0;
 
   get hitbox(): Rect {
     return hitboxAt(PLAYER.x, this.altitude, PLAYER.hitbox);
   }
 
-  /** Devolve se o pulo aconteceu. */
-  jump(): boolean {
-    if (!this.onGround || !this.alive) return false;
-    this.velocity = JUMP_VELOCITY;
-    this.onGround = false;
-    return true;
+  /** Pula do chão ou, uma vez por salto, no ar. Devolve o pulo que aconteceu. */
+  jump(): Jump | null {
+    if (!this.alive) return null;
+    if (this.onGround) {
+      this.velocity = JUMP_VELOCITY;
+      this.onGround = false;
+      this.canDouble = true;
+      return 'jump';
+    }
+    if (!this.canDouble) return null;
+    this.velocity = DOUBLE_JUMP_VELOCITY;
+    this.canDouble = false;
+    return 'double';
   }
 
   die(): void {

@@ -5,7 +5,7 @@ import { obstacleHitbox, ObstacleField, type Obstacle, type Random } from './obs
 import { Player } from './player';
 
 export type Phase = 'ready' | 'playing' | 'paused' | 'gameOver';
-export type GameEvent = 'started' | 'resumed' | 'jumped' | 'recordBeaten' | 'died';
+export type GameEvent = 'started' | 'resumed' | 'jumped' | 'doubleJumped' | 'recordBeaten' | 'died';
 
 interface GameOptions {
   best?: number;
@@ -58,7 +58,7 @@ export class Game {
       case 'ready':
         return this.start();
       case 'playing':
-        return this.player.jump() ? ['jumped'] : [];
+        return this.jump();
       case 'paused':
         this.phase = 'playing';
         return ['resumed'];
@@ -78,6 +78,12 @@ export class Game {
       return [];
     }
     return this.phase === 'playing' ? this.advance(dt) : [];
+  }
+
+  private jump(): GameEvent[] {
+    const jump = this.player.jump();
+    if (!jump) return [];
+    return [jump === 'double' ? 'doubleJumped' : 'jumped'];
   }
 
   private start(): GameEvent[] {
