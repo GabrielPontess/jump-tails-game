@@ -11,7 +11,8 @@ describe('dificuldade', () => {
   });
 
   it('sempre deixa tempo de pousar entre dois obstáculos', () => {
-    for (let speed = DIFFICULTY.initialSpeed; speed <= DIFFICULTY.maxSpeed; speed++) {
+    for (let elapsed = 0; elapsed <= 120; elapsed++) {
+      const speed = speedAt(elapsed);
       expect(minGap(speed) / speed).toBeGreaterThan(PLAYER.jumpDuration);
     }
   });

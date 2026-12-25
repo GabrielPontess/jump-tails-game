@@ -24,7 +24,5 @@ export function hitboxAt(x: number, y: number, hitbox: Hitbox): Rect {
 
 /** Encostar na borda não conta como colisão. */
 export function overlaps(a: Rect, b: Rect): boolean {
-  return (
-    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-  );
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }

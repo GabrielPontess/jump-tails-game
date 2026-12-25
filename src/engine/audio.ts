@@ -1,0 +1,78 @@
+import { assetUrl } from './assets';
+
+const EFFECTS = { jump: 'no.mp3', death: 'screaming.mp3', record: 'got-it.mp3' } as const;
+
+export type Effect = keyof typeof EFFECTS;
+
+/**
+ * Efeitos usam Web Audio, que toca sem atraso e pode sobrepor sons.
+ * A trilha usa um elemento de áudio, que toca enquanto baixa.
+ */
+export class GameAudio {
+  private context: AudioContext | undefined;
+  private readonly buffers = new Map<Effect, AudioBuffer>();
+  private readonly music = new Audio();
+  private musicWanted = false;
+
+  constructor(private muted: boolean) {
+    this.music.preload = 'none';
+    this.music.src = assetUrl('audio/soundtrack.mp3');
+    this.music.loop = true;
+    this.music.volume = 0.25;
+    this.music.muted = muted;
+  }
+
+  /** Chame em um gesto da pessoa: antes disso, o navegador bloqueia o som. */
+  unlock(): void {
+    if (!this.context) {
+      this.context = new AudioContext();
+      void this.loadEffects(this.context);
+    }
+    if (this.context.state === 'suspended') this.context.resume().catch(ignore);
+    if (this.musicWanted && this.music.paused) this.playMusic();
+  }
+
+  setMuted(muted: boolean): void {
+    this.muted = muted;
+    this.music.muted = muted;
+  }
+
+  play(effect: Effect): void {
+    const buffer = this.buffers.get(effect);
+    if (this.muted || !buffer || this.context?.state !== 'running') return;
+    const source = this.context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(this.context.destination);
+    source.start();
+  }
+
+  playMusic(): void {
+    this.musicWanted = true;
+    this.music.play().catch(ignore);
+  }
+
+  pauseMusic(): void {
+    this.musicWanted = false;
+    this.music.pause();
+  }
+
+  stopMusic(): void {
+    this.pauseMusic();
+    this.music.currentTime = 0;
+  }
+
+  private async loadEffects(context: AudioContext): Promise<void> {
+    const names = Object.keys(EFFECTS) as Effect[];
+    await Promise.allSettled(
+      names.map(async (name) => {
+        const response = await fetch(assetUrl(`audio/${EFFECTS[name]}`));
+        this.buffers.set(name, await context.decodeAudioData(await response.arrayBuffer()));
+      }),
+    );
+  }
+}
+
+/** Som é complemento: se o navegador recusar, o jogo segue mudo. */
+function ignore(): void {
+  // Nada a fazer.
+}
