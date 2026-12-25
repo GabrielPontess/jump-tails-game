@@ -108,8 +108,15 @@ export class Renderer {
       const left = toArt(x);
       const top = GROUND_Y - toArt(OBSTACLES[kind].height);
       if (kind === 'opossum') this.opossum.draw(this.scene, time, left, top);
-      else this.scene.drawImage(this.images[kind], left, top);
+      else if (kind === 'spikes') this.scene.drawImage(this.images.spikes, left, top);
+      else this.drawCrates(left, top);
     }
+  }
+
+  /** Empilha caixas de `top` até o chão. */
+  private drawCrates(left: number, top: number): void {
+    const { crate } = this.images;
+    for (let y = top; y < GROUND_Y; y += crate.naturalHeight) this.scene.drawImage(crate, left, y);
   }
 
   private drawPlayer(game: Game, time: number): void {
@@ -172,7 +179,11 @@ function pad(points: number): string {
 function messageFor(game: Game): [string, ...string[]] | undefined {
   switch (game.phase) {
     case 'ready':
-      return ['Jump Tails!', 'Espaço ou toque para começar'];
+      return [
+        'Jump Tails!',
+        'Espaço ou toque para começar',
+        'Aperte de novo no ar para o pulo duplo',
+      ];
     case 'paused':
       return ['Pausado', 'Espaço ou toque para continuar'];
     case 'gameOver':

@@ -13,31 +13,60 @@ export const PLAYER = {
   height: 98,
   jumpHeight: 150,
   jumpDuration: 0.65,
+  /** Quanto o segundo impulso sobe, a partir de onde o jogador está. */
+  doubleJumpHeight: 130,
   /** Impulso para cima na animação de derrota. */
   deathImpulse: 600,
   /** Área de colisão, menor que o desenho: ignora a cauda e o espaço vazio do sprite. */
   hitbox: { offsetX: 20, offsetY: 0, width: 42, height: 60 },
 } as const;
 
-/** `ownSpeed` é a velocidade do obstáculo em direção ao jogador, somada à do chão. */
+/**
+ * - `ownSpeed`: velocidade do obstáculo em direção ao jogador, somada à do chão.
+ * - `unlockAt`: segundo da partida em que o obstáculo passa a ser sorteado.
+ * - `leadTime`: segundos a mais antes dele, para dar tempo de ganhar altura.
+ */
 export const OBSTACLES = {
   crate: {
     width: 64,
     height: 64,
     ownSpeed: 0,
+    unlockAt: 0,
+    leadTime: 0,
     hitbox: { offsetX: 4, offsetY: 0, width: 56, height: 60 },
   },
   spikes: {
     width: 90,
     height: 20,
     ownSpeed: 0,
+    unlockAt: 0,
+    leadTime: 0,
     hitbox: { offsetX: 6, offsetY: 0, width: 78, height: 16 },
   },
   opossum: {
     width: 72,
     height: 56,
     ownSpeed: 160,
+    unlockAt: 0,
+    leadTime: 0,
     hitbox: { offsetX: 8, offsetY: 0, width: 50, height: 36 },
+  },
+  stack2: {
+    width: 64,
+    height: 128,
+    ownSpeed: 0,
+    unlockAt: 15,
+    leadTime: 0.15,
+    hitbox: { offsetX: 4, offsetY: 0, width: 56, height: 124 },
+  },
+  /** Mais alta que o pulo simples: só passa com o pulo duplo. */
+  stack3: {
+    width: 64,
+    height: 192,
+    ownSpeed: 0,
+    unlockAt: 30,
+    leadTime: 0.3,
+    hitbox: { offsetX: 4, offsetY: 0, width: 56, height: 188 },
   },
 } as const;
 

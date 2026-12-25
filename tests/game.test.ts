@@ -1,37 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { OBSTACLES, PLAYER, POINTS_PER_SECOND, RESTART_DELAY, STEP } from '../src/config';
+import { POINTS_PER_SECOND, RESTART_DELAY, STEP } from '../src/config';
 import { Game, type GameEvent } from '../src/core/game';
-
-/** Gerador previsível (mulberry32), para cada teste repetir sempre a mesma partida. */
-function seeded(seed: number): () => number {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import { autoplay, seeded } from './helpers';
 
 function run(game: Game, seconds: number): GameEvent[] {
   const events: GameEvent[] = [];
   for (let i = 0; i < Math.round(seconds / STEP); i++) events.push(...game.update(STEP));
-  return events;
-}
-
-/** Jogador automático: pula para o meio do salto cair sobre o meio do obstáculo. */
-function autoplay(game: Game, seconds: number): GameEvent[] {
-  const events: GameEvent[] = [];
-  const center = PLAYER.x + PLAYER.hitbox.offsetX + PLAYER.hitbox.width / 2;
-  for (let i = 0; i < Math.round(seconds / STEP); i++) {
-    const next = game.obstacles.find((o) => o.x + OBSTACLES[o.kind].width / 2 > center);
-    if (next) {
-      const distance = next.x + OBSTACLES[next.kind].width / 2 - center;
-      const approach = game.speed + OBSTACLES[next.kind].ownSpeed;
-      if (distance <= (approach * PLAYER.jumpDuration) / 2) events.push(...game.press());
-    }
-    events.push(...game.update(STEP));
-    if (game.phase !== 'playing') break;
-  }
   return events;
 }
 
@@ -60,10 +34,12 @@ describe('Game', () => {
     expect(game.score).toBe(POINTS_PER_SECOND);
   });
 
-  it('emite o pulo uma vez e ignora comandos no ar', () => {
+  it('emite o pulo, o pulo duplo e ignora o terceiro comando', () => {
     const game = new Game({ random: () => 0 });
     game.press();
     expect(game.press()).toEqual(['jumped']);
+    game.update(STEP);
+    expect(game.press()).toEqual(['doubleJumped']);
     game.update(STEP);
     expect(game.press()).toEqual([]);
   });
@@ -121,12 +97,15 @@ describe('Game', () => {
     expect(game.phase).toBe('playing');
   });
 
-  it.each([1, 2, 3, 4, 5])('é possível sobreviver 2 minutos (semente %i)', (seed) => {
-    const game = new Game({ random: seeded(seed) });
-    game.press();
-    autoplay(game, 120);
-    expect(game.phase).toBe('playing');
-  });
+  it.each(Array.from({ length: 20 }, (_, i) => i + 1))(
+    'é possível sobreviver 2 minutos (semente %i)',
+    (seed) => {
+      const game = new Game({ random: seeded(seed) });
+      game.press();
+      autoplay(game, 120);
+      expect(game.phase).toBe('playing');
+    },
+  );
 
   it.each([0, 0.5, 0.99])('é possível sobreviver no sorteio extremo %f', (value) => {
     const game = new Game({ random: () => value });

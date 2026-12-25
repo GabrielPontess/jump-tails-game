@@ -1,14 +1,15 @@
 # Jump Tails!
 
-Jogo de corrida infinita no navegador: pule caixas, espinhos e gambás e bata o seu recorde. Feito em TypeScript e Canvas, sem motor de jogo.
+Jogo de corrida infinita no navegador: pule caixas, espinhos e gambás, use o pulo duplo nas pilhas e bata o seu recorde. Feito em TypeScript e Canvas, sem motor de jogo.
 
 **Jogar:** https://gabrielpontess.github.io/jump-tails-game/
 
-![Tails pulando caixas, espinhos e um gambá](docs/demo.gif)
+![Tails usando o pulo duplo para passar por uma pilha de caixas](docs/demo.gif)
 
 | Ação                 | Comando                                 |
 | -------------------- | --------------------------------------- |
 | Começar e pular      | Espaço, seta para cima, clique ou toque |
+| Pulo duplo           | O mesmo comando, no ar                  |
 | Ligar e desligar som | `M` ou o botão na tela                  |
 
 ## Como rodar
@@ -49,6 +50,7 @@ O `core` não conhece o navegador. Ele recebe comandos e tempo, e devolve evento
 - **Passo fixo de 1/60 s.** O jogo roda igual em telas de 60 e 144 Hz.
 - **Pulo definido por altura e duração.** Gravidade e impulso são calculados, então dá para ajustar o pulo sem tentativa e erro.
 - **Distância mínima proporcional à velocidade.** Sempre há tempo de pousar e pular de novo. Um jogador automático sobrevive 2 minutos nos testes para conferir isso.
+- **Obstáculos altos entram aos poucos.** A pilha de 2 caixas aparece aos 15 s e a de 3 aos 30 s. A de 3 só passa com o pulo duplo, e um teste tenta todos os pulos simples para garantir.
 - **Sorteio por parâmetro.** Os testes repetem sempre a mesma partida.
 
 - **Cena em 400x300, ampliada de uma vez.** Cada pixel da arte tem o mesmo tamanho na tela. O texto é desenhado depois, na resolução real.
