@@ -75,6 +75,8 @@ export class Renderer {
     this.drawObstacles(game, time);
     this.drawGems(game, time);
     this.drawPlayer(game, time);
+    // O ícone faz parte da cena para ter os pixels do mesmo tamanho.
+    if (game.gemCount > 0) this.gems.common.drawFrame(this.scene, 0, 8, 34);
     this.ctx.drawImage(this.scene.canvas, 0, 0, WORLD.width, WORLD.height);
     this.drawScore(game);
     this.drawMessage(game);
@@ -159,6 +161,7 @@ export class Renderer {
   private drawScore(game: Game): void {
     this.text(`Pontos ${pad(game.score)}`, 16, 32, 14, 'left');
     this.text(`Recorde ${pad(game.best)}`, 16, 56, 10, 'left');
+    if (game.gemCount > 0) this.text(String(game.gemCount), 54, 87, 12, 'left');
   }
 
   private drawMessage(game: Game): void {
