@@ -1,19 +1,81 @@
-// Converte os GIFs do personagem em spritesheets verticais (um quadro abaixo do outro).
-// O canvas não anima GIF: ele sempre desenha o primeiro quadro.
+// Gera as imagens do jogo a partir dos originais em assets-source.
+// Tudo sai no tamanho real do desenho: 1 pixel da imagem = 1 pixel de arte.
+import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
+const pack = (name) => path(`../assets-source/sunny-land/${name}.png`);
+const output = (name) => path(`../public/assets/images/${name}.png`);
+const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 
-for (const name of ['tails-run', 'tails-jump']) {
-  const gif = sharp(path(`../assets-source/${name}.gif`), { animated: true });
-  const { width, height, pageHeight, pages } = await gif.metadata();
-
-  await sharp(await gif.raw().toBuffer(), {
-    raw: { width, height: pageHeight * pages, channels: 4 },
+/** Junta imagens de mesmo tamanho, lado a lado ou uma abaixo da outra. */
+async function join(tiles, direction, name) {
+  const { width, height } = await sharp(tiles[0]).metadata();
+  const across = direction === 'row';
+  await sharp({
+    create: {
+      width: across ? width * tiles.length : width,
+      height: across ? height : height * tiles.length,
+      channels: 4,
+      background: TRANSPARENT,
+    },
   })
-    .png({ palette: true })
-    .toFile(path(`../public/assets/images/${name}.png`));
-
-  console.log(`${name}: ${pages} quadros de ${width}x${pageHeight} (altura total ${height})`);
+    .composite(
+      tiles.map((input, i) => ({
+        input,
+        left: across ? i * width : 0,
+        top: across ? 0 : i * height,
+      })),
+    )
+    .png()
+    .toFile(output(name));
 }
+
+const crop = (file, left, top, width, height) =>
+  sharp(file).extract({ left, top, width, height }).png().toBuffer();
+
+/** Os GIFs de Tails estão ampliados cerca de 10 vezes. Cada quadro volta a 41x49. */
+async function tailsFrames(name) {
+  const file = path(`../assets-source/${name}.gif`);
+  const { pages } = await sharp(file, { animated: true }).metadata();
+  return Promise.all(
+    Array.from({ length: pages }, (_, page) =>
+      sharp(file, { page }).resize(41, 49, { fit: 'fill', kernel: 'nearest' }).png().toBuffer(),
+    ),
+  );
+}
+
+await mkdir(path('../public/assets/images'), { recursive: true });
+
+const run = await tailsFrames('tails-run');
+await join(run, 'column', 'tails-run');
+await join(await tailsFrames('tails-jump'), 'column', 'tails-jump');
+await sharp(run[0])
+  .extract({ left: 0, top: 8, width: 41, height: 41 })
+  .resize(164, 164, { kernel: 'nearest' })
+  .png()
+  .toFile(output('icon'));
+
+await sharp(pack('back')).toFile(output('sky'));
+await sharp(pack('tree')).toFile(output('tree'));
+await sharp(pack('big-crate')).toFile(output('crate'));
+
+// A mata original é tão escura que o gambá some na frente dela.
+await sharp(pack('middle'))
+  .ensureAlpha()
+  .linear([0.7, 0.7, 0.7, 1], [38, 62, 66, 0])
+  .toFile(output('forest'));
+
+await join(Array(3).fill(await sharp(pack('spikes')).png().toBuffer()), 'row', 'spikes');
+await join(
+  await Promise.all(Array.from({ length: 6 }, (_, i) => crop(pack('oposum'), i * 36, 0, 36, 28))),
+  'column',
+  'opossum',
+);
+// Chão: um bloco de grama em cima de um de terra.
+await join(
+  [await crop(pack('tileset'), 48, 16, 16, 16), await crop(pack('tileset'), 48, 48, 16, 16)],
+  'column',
+  'ground',
+);
