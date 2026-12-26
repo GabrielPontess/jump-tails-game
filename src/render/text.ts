@@ -22,3 +22,17 @@ export function drawText(
 export function gemsLabel(count: number): string {
   return `${count} ${count === 1 ? 'gema' : 'gemas'}`;
 }
+
+/** Quebra o texto entre palavras, em linhas de até `maxChars` letras. */
+export function wrapText(text: string, maxChars: number): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    const longer = line ? `${line} ${word}` : word;
+    if (line && longer.length > maxChars) {
+      lines.push(line);
+      line = word;
+    } else line = longer;
+  }
+  return [...lines, line];
+}

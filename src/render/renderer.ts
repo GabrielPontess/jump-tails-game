@@ -2,8 +2,9 @@ import { ART_SCALE, DIFFICULTY, GAME_URL, OBSTACLES, PLAYER, WORLD } from '../co
 import type { Game } from '../core/game';
 import type { GemKind } from '../core/gems';
 import type { Images } from '../engine/assets';
+import { isTouchDevice } from '../engine/device';
 import { Sprite } from './sprite';
-import { drawText, gemsLabel } from './text';
+import { drawText, gemsLabel, wrapText } from './text';
 
 // Medidas da cena, em pixels de arte.
 const SCENE = { width: WORLD.width / ART_SCALE, height: WORLD.height / ART_SCALE } as const;
@@ -16,6 +17,13 @@ const PARALLAX = { sky: 0.03, forest: 0.2 } as const;
 
 /** Ampliação da imagem do resultado: 1600x1200. */
 const RESULT_ZOOM = 2;
+
+/**
+ * Largura da tela, em pixels de CSS, em que o texto tem o tamanho normal. Abaixo dela, ele
+ * aumenta em relação à cena para continuar legível.
+ */
+const FULL_TEXT_WIDTH = 600;
+const MAX_TEXT_SCALE = 1.6;
 
 /** Quadro do pulo em que Tails olha para a frente. */
 const FRONT_FRAME = 2;
@@ -46,6 +54,7 @@ export class Renderer {
   private readonly opossum: Sprite;
   private readonly eagle: Sprite;
   private readonly gems: Record<GemKind, Sprite>;
+  private textScale = 1;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -77,7 +86,9 @@ export class Renderer {
   draw(game: Game, time: number): void {
     this.drawScene(game, time);
     // O ícone faz parte da cena para ter os pixels do mesmo tamanho.
-    if (game.gemCount > 0) this.gems.common.drawFrame(this.scene, 0, 8, 34);
+    if (game.gemCount > 0) {
+      this.gems.common.drawFrame(this.scene, 0, 8, toArt(this.scoreLayout().gemsTop));
+    }
     this.ctx.drawImage(this.scene.canvas, 0, 0, WORLD.width, WORLD.height);
     this.drawScore(game);
     this.drawMessage(game);
@@ -136,6 +147,10 @@ export class Renderer {
     const zoom = Math.max(1, Math.ceil(needed));
     this.canvas.width = SCENE.width * zoom;
     this.canvas.height = SCENE.height * zoom;
+    this.textScale = Math.min(
+      MAX_TEXT_SCALE,
+      Math.max(1, FULL_TEXT_WIDTH / this.canvas.clientWidth),
+    );
     this.ctx.scale(zoom / ART_SCALE, zoom / ART_SCALE);
     this.ctx.imageSmoothingEnabled = false;
   }
@@ -207,27 +222,48 @@ export class Renderer {
     scene.restore();
   }
 
+  /** Alturas do placar. Tudo desce junto quando o texto aumenta. */
+  private scoreLayout() {
+    const scoreY = 18 + 14 * this.textScale;
+    const bestY = scoreY + 14 + 10 * this.textScale;
+    return { scoreY, bestY, gemsTop: bestY + 12 };
+  }
+
   private drawScore(game: Game): void {
-    drawText(this.ctx, `Pontos ${pad(game.score)}`, 16, 32, 14, 'left');
-    drawText(this.ctx, `Recorde ${pad(game.best)}`, 16, 56, 10, 'left');
-    if (game.gemCount > 0) drawText(this.ctx, String(game.gemCount), 54, 87, 12, 'left');
+    const { ctx, textScale } = this;
+    const { scoreY, bestY, gemsTop } = this.scoreLayout();
+    drawText(ctx, `Pontos ${pad(game.score)}`, 16, scoreY, 14 * textScale, 'left');
+    drawText(ctx, `Recorde ${pad(game.best)}`, 16, bestY, 10 * textScale, 'left');
+    if (game.gemCount > 0) {
+      const middle = gemsTop + 13 + 6 * textScale;
+      drawText(ctx, String(game.gemCount), 54, middle, 12 * textScale, 'left');
+    }
   }
 
   private drawMessage(game: Game): void {
+    const { ctx, textScale } = this;
+    const center = WORLD.width / 2;
     if (game.phase === 'resuming') {
       // Sem escurecer, para a pessoa se localizar antes de voltar.
-      const count = String(Math.ceil(game.countdown));
-      drawText(this.ctx, count, WORLD.width / 2, 300, 72, 'center');
+      drawText(ctx, String(Math.ceil(game.countdown)), center, 300, 72, 'center');
       return;
     }
     const message = messageFor(game);
     if (!message) return;
-    shade(this.ctx);
+    shade(ctx);
     const [title, ...lines] = message;
-    drawText(this.ctx, title, WORLD.width / 2, 250, 36, 'center');
-    lines.forEach((line, i) => {
-      drawText(this.ctx, line, WORLD.width / 2, 310 + i * 36, 14, 'center');
-    });
+    // Com letras maiores, o bloco começa mais acima para não encostar no botão do fim.
+    const titleY = 250 - (textScale - 1) * 150;
+    const size = 14 * textScale;
+    // Na fonte do jogo, cada letra ocupa um quadrado do tamanho dela.
+    const maxChars = Math.floor((WORLD.width - 40) / size);
+    drawText(ctx, title, center, titleY, 36 * textScale, 'center');
+    lines
+      .flatMap((line) => wrapText(line, maxChars))
+      .forEach((line, i) => {
+        const y = titleY + 24 + 36 * textScale + i * (24 + 12 * textScale);
+        drawText(ctx, line, center, y, size, 'center');
+      });
   }
 }
 
@@ -242,15 +278,18 @@ function pad(points: number): string {
 }
 
 function messageFor(game: Game): [string, ...string[]] | undefined {
+  const press = isTouchDevice() ? 'Toque' : 'Espaço ou toque';
   switch (game.phase) {
     case 'ready':
       return [
         'Jump Tails!',
-        'Espaço ou toque para começar',
-        'Aperte de novo no ar para o pulo duplo',
+        `${press} para começar`,
+        isTouchDevice()
+          ? 'Toque de novo no ar para o pulo duplo'
+          : 'Aperte de novo no ar para o pulo duplo',
       ];
     case 'paused':
-      return ['Pausado', 'Espaço ou toque para continuar'];
+      return ['Pausado', `${press} para continuar`];
     case 'gameOver':
       // Espera a animação de derrota aparecer antes de cobrir a tela.
       if (!game.canRestart) return undefined;
@@ -259,7 +298,7 @@ function messageFor(game: Game): [string, ...string[]] | undefined {
         `${game.score} pontos`,
         gemsLabel(game.gemCount),
         game.isNewBest ? 'Novo recorde!' : `Recorde: ${game.best}`,
-        'Espaço ou toque para tentar de novo',
+        `${press} para tentar de novo`,
       ];
     case 'playing':
     case 'resuming':

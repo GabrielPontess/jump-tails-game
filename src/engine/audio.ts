@@ -31,7 +31,6 @@ export class GameAudio {
     this.music.src = assetUrl('audio/soundtrack.mp3');
     this.music.loop = true;
     this.music.volume = 0.25;
-    this.music.muted = muted;
   }
 
   /** Chame em um gesto da pessoa: antes disso, o navegador bloqueia o som. */
@@ -46,7 +45,8 @@ export class GameAudio {
 
   setMuted(muted: boolean): void {
     this.muted = muted;
-    this.music.muted = muted;
+    if (muted) this.music.pause();
+    else if (this.musicWanted) this.playMusic();
   }
 
   /** `rate` acima de 1 deixa o som mais agudo e mais curto. */
@@ -82,9 +82,10 @@ export class GameAudio {
     oscillator.stop(end);
   }
 
+  /** Com o som desligado, só anota o pedido: tocar em silêncio baixaria a trilha à toa. */
   playMusic(): void {
     this.musicWanted = true;
-    this.music.play().catch(ignore);
+    if (!this.muted) this.music.play().catch(ignore);
   }
 
   pauseMusic(): void {
