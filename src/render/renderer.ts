@@ -1,4 +1,4 @@
-import { ART_SCALE, DIFFICULTY, GAME_URL, OBSTACLES, PLAYER, WORLD } from '../config';
+import { ART_SCALE, DIFFICULTY, GAME_URL, OBSTACLES, PLAYER, STEP, WORLD } from '../config';
 import type { Game } from '../core/game';
 import type { GemKind } from '../core/gems';
 import type { Images } from '../engine/assets';
@@ -82,9 +82,12 @@ export class Renderer {
     this.resize();
   }
 
-  /** `time` é o relógio das animações, em segundos. */
-  draw(game: Game, time: number): void {
-    this.drawScene(game, time);
+  /**
+   * `time` é o relógio das animações, em segundos. `lag` é há quanto tempo, antes do último
+   * passo da simulação, este quadro acontece.
+   */
+  draw(game: Game, time: number, lag: number): void {
+    this.drawScene(game, time, game.phase === 'playing' ? lag : 0);
     // O ícone faz parte da cena para ter os pixels do mesmo tamanho.
     if (game.gemCount > 0) {
       this.gems.common.drawFrame(this.scene, 0, 8, toArt(this.scoreLayout().gemsTop));
@@ -134,11 +137,11 @@ export class Renderer {
     ctx.restore();
   }
 
-  private drawScene(game: Game, time: number): void {
-    this.drawScenery(game.distance);
-    this.drawObstacles(game, time);
-    this.drawGems(game, time);
-    this.drawPlayer(game, time);
+  private drawScene(game: Game, time: number, lag = 0): void {
+    this.drawScenery(Math.max(0, game.distance - game.speed * lag));
+    this.drawObstacles(game, time, lag);
+    this.drawGems(game, time, lag);
+    this.drawPlayer(game, time, lag);
   }
 
   /** Amplia a cena por um número inteiro que cubra a tela, para não deformar os pixels. */
@@ -175,9 +178,9 @@ export class Renderer {
     }
   }
 
-  private drawObstacles(game: Game, time: number): void {
+  private drawObstacles(game: Game, time: number, lag: number): void {
     for (const { kind, x } of game.obstacles) {
-      const left = toArt(x);
+      const left = toArt(x + (game.speed + OBSTACLES[kind].ownSpeed) * lag);
       const top = GROUND_Y - toArt(OBSTACLES[kind].altitude + OBSTACLES[kind].height);
       if (kind === 'opossum') this.opossum.draw(this.scene, time, left, top);
       else if (kind === 'eagle') this.eagle.draw(this.scene, time, left, top);
@@ -186,10 +189,11 @@ export class Renderer {
     }
   }
 
-  private drawGems(game: Game, time: number): void {
+  private drawGems(game: Game, time: number, lag: number): void {
     for (const { kind, x, altitude } of game.gems) {
       const sprite = this.gems[kind];
-      sprite.draw(this.scene, time, toArt(x), GROUND_Y - toArt(altitude) - sprite.height);
+      const left = toArt(x + game.speed * lag);
+      sprite.draw(this.scene, time, left, GROUND_Y - toArt(altitude) - sprite.height);
     }
   }
 
@@ -199,9 +203,11 @@ export class Renderer {
     for (let y = top; y < GROUND_Y; y += crate.naturalHeight) this.scene.drawImage(crate, left, y);
   }
 
-  private drawPlayer(game: Game, time: number): void {
+  private drawPlayer(game: Game, time: number, lag: number): void {
+    const { altitude, previousAltitude } = game.player;
+    const drawnAltitude = altitude + ((previousAltitude - altitude) * lag) / STEP;
     const x = toArt(PLAYER.x);
-    const y = GROUND_Y - toArt(PLAYER.height + game.player.altitude);
+    const y = GROUND_Y - toArt(PLAYER.height + drawnAltitude);
     if (game.phase === 'gameOver') this.drawFall(x, y, game.sinceGameOver);
     else if (!game.player.onGround) this.jump.draw(this.scene, time, x, y);
     else {

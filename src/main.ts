@@ -144,8 +144,8 @@ async function main(): Promise<void> {
       if (game.phase !== 'paused' && game.phase !== 'resuming') time += STEP;
       react(game.update(STEP));
     },
-    () => {
-      renderer.draw(game, time);
+    (lag) => {
+      renderer.draw(game, time, lag);
     },
   );
 }

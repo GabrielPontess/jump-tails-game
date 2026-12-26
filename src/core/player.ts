@@ -13,6 +13,8 @@ export class Player {
   /** Altura dos pés em relação ao chão. Fica negativa quando o jogador cai da tela. */
   altitude = 0;
   onGround = true;
+  /** Altura no passo anterior. O desenho usa as duas para ficar entre elas. */
+  previousAltitude = 0;
   private alive = true;
   private canDouble = false;
   private velocity = 0;
@@ -49,6 +51,7 @@ export class Player {
 
   /** Devolve o pulo guardado, se ele sair neste passo. */
   update(dt: number): Jump | null {
+    this.previousAltitude = this.altitude;
     if (this.onGround) return null;
     this.buffered -= dt;
     this.altitude += this.velocity * dt - (GRAVITY * dt ** 2) / 2;
