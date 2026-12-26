@@ -24,8 +24,7 @@ Nada aqui está decidido. A ordem dentro de cada grupo é a sugerida.
 
 ## Visual e divulgação
 
-| Ideia                  | O que muda                                    | Trabalho |
-| ---------------------- | --------------------------------------------- | -------- |
-| Compartilhar resultado | Botão que gera uma imagem com pontos e gemas  | Pequeno  |
-| Instalar no celular    | Vira um app com ícone e funciona sem internet | Pequeno  |
-| Dia e noite            | O céu muda conforme a partida avança          | Pequeno  |
+| Ideia               | O que muda                                    | Trabalho |
+| ------------------- | --------------------------------------------- | -------- |
+| Instalar no celular | Vira um app com ícone e funciona sem internet | Pequeno  |
+| Dia e noite         | O céu muda conforme a partida avança          | Pequeno  |

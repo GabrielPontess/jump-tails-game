@@ -1,5 +1,8 @@
 /** Todos os números do jogo. Distâncias em pixels do mundo, tempos em segundos. */
 
+/** Endereço que vai na imagem e na mensagem do resultado. */
+export const GAME_URL = 'https://gabrielpontess.github.io/jump-tails-game/';
+
 export const WORLD = {
   width: 800,
   height: 600,

@@ -6,8 +6,10 @@ import { loadImages } from './engine/assets';
 import { GameAudio } from './engine/audio';
 import { listenInput } from './engine/input';
 import { startLoop } from './engine/loop';
+import { shareImage, toImageFile } from './engine/share';
 import { loadBest, loadMuted, saveBest, saveMuted } from './engine/storage';
-import { FONT, Renderer } from './render/renderer';
+import { Renderer } from './render/renderer';
+import { FONT } from './render/text';
 
 function element<T extends HTMLElement>(id: string, type: new () => T): T {
   const found = document.getElementById(id);
@@ -18,6 +20,7 @@ function element<T extends HTMLElement>(id: string, type: new () => T): T {
 const stage = element('stage', HTMLElement);
 const canvas = element('game', HTMLCanvasElement);
 const muteButton = element('mute', HTMLButtonElement);
+const shareButton = element('share', HTMLButtonElement);
 const status = element('status', HTMLElement);
 
 async function main(): Promise<void> {
@@ -40,6 +43,25 @@ async function main(): Promise<void> {
     audio.setMuted(muted);
     saveMuted(muted);
     showMuted();
+  };
+
+  /** Cena do momento da batida, desenhada na derrota. */
+  let resultCanvas: HTMLCanvasElement | undefined;
+  /** Fica pronto antes do clique: o Safari pode barrar o menu que demora a abrir. */
+  let resultFile: File | undefined;
+  /** O botão aparece junto com o texto de fim e some na partida seguinte. */
+  const updateShareButton = (): void => {
+    if (shareButton.hidden && game.canRestart && resultCanvas) {
+      resultFile = toImageFile(resultCanvas);
+      shareButton.textContent = 'Compartilhar';
+    }
+    shareButton.hidden = !game.canRestart;
+  };
+  const shareResult = async (): Promise<void> => {
+    if (!resultFile) return;
+    const text = `Fiz ${game.score} pontos no Jump Tails. Consegue passar?`;
+    const outcome = await shareImage(resultFile, text);
+    if (outcome === 'saved') shareButton.textContent = 'Imagem salva';
   };
 
   const reactions: Record<GameEvent, () => void> = {
@@ -69,12 +91,14 @@ async function main(): Promise<void> {
       audio.stopMusic();
       audio.play('death');
       saveBest(game.best);
+      resultCanvas = renderer.drawResult(game, time);
       status.textContent = `Fim de jogo. ${game.score} pontos. Recorde: ${game.best}.`;
     },
   };
   const react = (events: GameEvent[]): void => {
     for (const event of events) reactions[event]();
     stage.dataset.phase = game.phase;
+    updateShareButton();
   };
 
   listenInput({
@@ -95,6 +119,11 @@ async function main(): Promise<void> {
     toggleMute();
     // Depois de um clique com o mouse, devolve o espaço para o pulo.
     if (event.detail > 0) muteButton.blur();
+  });
+
+  shareButton.addEventListener('click', (event) => {
+    void shareResult();
+    if (event.detail > 0) shareButton.blur();
   });
 
   showMuted();

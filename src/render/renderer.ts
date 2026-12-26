@@ -1,10 +1,9 @@
-import { ART_SCALE, DIFFICULTY, OBSTACLES, PLAYER, WORLD } from '../config';
+import { ART_SCALE, DIFFICULTY, GAME_URL, OBSTACLES, PLAYER, WORLD } from '../config';
 import type { Game } from '../core/game';
 import type { GemKind } from '../core/gems';
 import type { Images } from '../engine/assets';
 import { Sprite } from './sprite';
-
-export const FONT = '"Press Start 2P"';
+import { drawText, gemsLabel } from './text';
 
 // Medidas da cena, em pixels de arte.
 const SCENE = { width: WORLD.width / ART_SCALE, height: WORLD.height / ART_SCALE } as const;
@@ -14,6 +13,9 @@ const TREE_SPACING = 520;
 
 /** Velocidade de cada camada em relação ao chão. As mais distantes andam menos. */
 const PARALLAX = { sky: 0.03, forest: 0.2 } as const;
+
+/** Ampliação da imagem do resultado: 1600x1200. */
+const RESULT_ZOOM = 2;
 
 /** Quadro do pulo em que Tails olha para a frente. */
 const FRONT_FRAME = 2;
@@ -73,15 +75,59 @@ export class Renderer {
 
   /** `time` é o relógio das animações, em segundos. */
   draw(game: Game, time: number): void {
-    this.drawScenery(game.distance);
-    this.drawObstacles(game, time);
-    this.drawGems(game, time);
-    this.drawPlayer(game, time);
+    this.drawScene(game, time);
     // O ícone faz parte da cena para ter os pixels do mesmo tamanho.
     if (game.gemCount > 0) this.gems.common.drawFrame(this.scene, 0, 8, 34);
     this.ctx.drawImage(this.scene.canvas, 0, 0, WORLD.width, WORLD.height);
     this.drawScore(game);
     this.drawMessage(game);
+  }
+
+  /** Imagem para compartilhar, com a cena atual ao fundo. */
+  drawResult(game: Game, time: number): HTMLCanvasElement {
+    const canvas = document.createElement('canvas');
+    canvas.width = WORLD.width * RESULT_ZOOM;
+    canvas.height = WORLD.height * RESULT_ZOOM;
+    const ctx = context2d(canvas);
+    ctx.scale(RESULT_ZOOM, RESULT_ZOOM);
+    ctx.imageSmoothingEnabled = false;
+
+    this.drawScene(game, time);
+    ctx.drawImage(this.scene.canvas, 0, 0, WORLD.width, WORLD.height);
+    shade(ctx);
+
+    const center = WORLD.width / 2;
+    drawText(ctx, 'Jump Tails!', center, 130, 28, 'center');
+    drawText(ctx, `${game.score} pontos`, center, 250, 48, 'center');
+    if (game.gemCount > 0) this.drawResultGems(ctx, gemsLabel(game.gemCount), center, 320);
+    if (game.isNewBest) drawText(ctx, 'Novo recorde!', center, 380, 20, 'center');
+    drawText(ctx, GAME_URL.replace(/^https:\/\/|\/$/g, ''), center, 575, 14, 'center');
+    return canvas;
+  }
+
+  /** Ícone e quantidade de gemas, centralizados juntos em `centerX`. */
+  private drawResultGems(
+    ctx: CanvasRenderingContext2D,
+    label: string,
+    centerX: number,
+    y: number,
+  ): void {
+    const gem = this.gems.common;
+    const iconSpace = gem.width * ART_SCALE + 14;
+    drawText(ctx, label, centerX + iconSpace / 2, y, 20, 'center');
+    const left = centerX - (ctx.measureText(label).width + iconSpace) / 2;
+    ctx.save();
+    ctx.translate(left, y - 24);
+    ctx.scale(ART_SCALE, ART_SCALE);
+    gem.drawFrame(ctx, 0, 0, 0);
+    ctx.restore();
+  }
+
+  private drawScene(game: Game, time: number): void {
+    this.drawScenery(game.distance);
+    this.drawObstacles(game, time);
+    this.drawGems(game, time);
+    this.drawPlayer(game, time);
   }
 
   /** Amplia a cena por um número inteiro que cubra a tela, para não deformar os pixels. */
@@ -162,34 +208,27 @@ export class Renderer {
   }
 
   private drawScore(game: Game): void {
-    this.text(`Pontos ${pad(game.score)}`, 16, 32, 14, 'left');
-    this.text(`Recorde ${pad(game.best)}`, 16, 56, 10, 'left');
-    if (game.gemCount > 0) this.text(String(game.gemCount), 54, 87, 12, 'left');
+    drawText(this.ctx, `Pontos ${pad(game.score)}`, 16, 32, 14, 'left');
+    drawText(this.ctx, `Recorde ${pad(game.best)}`, 16, 56, 10, 'left');
+    if (game.gemCount > 0) drawText(this.ctx, String(game.gemCount), 54, 87, 12, 'left');
   }
 
   private drawMessage(game: Game): void {
     const message = messageFor(game);
     if (!message) return;
-    this.ctx.fillStyle = 'rgb(0 0 0 / 50%)';
-    this.ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+    shade(this.ctx);
     const [title, ...lines] = message;
-    this.text(title, WORLD.width / 2, 250, 36, 'center');
+    drawText(this.ctx, title, WORLD.width / 2, 250, 36, 'center');
     lines.forEach((line, i) => {
-      this.text(line, WORLD.width / 2, 310 + i * 36, 14, 'center');
+      drawText(this.ctx, line, WORLD.width / 2, 310 + i * 36, 14, 'center');
     });
   }
+}
 
-  private text(value: string, x: number, y: number, size: number, align: CanvasTextAlign): void {
-    const { ctx } = this;
-    ctx.font = `${size}px ${FONT}, monospace`;
-    ctx.textAlign = align;
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(4, size / 4);
-    ctx.strokeStyle = '#1d1a2e';
-    ctx.fillStyle = '#fff';
-    ctx.strokeText(value, x, y);
-    ctx.fillText(value, x, y);
-  }
+/** Escurece a cena para destacar o texto. */
+function shade(ctx: CanvasRenderingContext2D): void {
+  ctx.fillStyle = 'rgb(0 0 0 / 50%)';
+  ctx.fillRect(0, 0, WORLD.width, WORLD.height);
 }
 
 function pad(points: number): string {
@@ -212,7 +251,7 @@ function messageFor(game: Game): [string, ...string[]] | undefined {
       return [
         'Fim de jogo',
         `${game.score} pontos`,
-        `${game.gemCount} ${game.gemCount === 1 ? 'gema' : 'gemas'}`,
+        gemsLabel(game.gemCount),
         game.isNewBest ? 'Novo recorde!' : `Recorde: ${game.best}`,
         'Espaço ou toque para tentar de novo',
       ];

@@ -34,10 +34,9 @@ canvas {
   height: 100%;
 }
 
-.mute {
+.mute,
+.share {
   position: absolute;
-  top: 8px;
-  right: 8px;
   padding: 10px;
   border: 0;
   background: rgb(0 0 0 / 55%);
@@ -47,7 +46,24 @@ canvas {
   cursor: pointer;
 }
 
-.mute:focus-visible {
+.mute {
+  top: 8px;
+  right: 8px;
+}
+
+.share {
+  top: 76%;
+  left: 50%;
+  translate: -50%;
+}
+
+/* O estilo do botão não pode vencer o atributo. */
+[hidden] {
+  display: none;
+}
+
+.mute:focus-visible,
+.share:focus-visible {
   outline: 3px solid #ffd54a;
 }
 

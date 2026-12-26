@@ -5,7 +5,7 @@
 ```
 src/
   core/     regras: pulo, obstáculos, gemas, colisão, dificuldade e placar
-  engine/   navegador: loop, comandos, áudio, imagens e armazenamento
+  engine/   navegador: loop, comandos, áudio, imagens, compartilhamento e armazenamento
   render/   desenho no canvas
   config.ts todos os números do jogo
   main.ts   liga as partes
@@ -23,6 +23,7 @@ O `core` não conhece o navegador. Ele recebe comandos e tempo, e devolve evento
 - **Gemas são opcionais.** Cada segundo vale 10 pontos, a gema roxa vale 5 e a dourada, 25. Todo obstáculo com gema passa com o pulo simples. Os testes conferem que a dourada exige o duplo e que dá para buscá-la e continuar vivo.
 - **Sorteio por parâmetro.** Os testes repetem sempre a mesma partida.
 - **Cena em 400x300, ampliada de uma vez.** Cada pixel da arte tem o mesmo tamanho na tela. O texto é desenhado depois, na resolução real.
+- **Imagem do resultado feita no navegador.** Fica pronta antes do clique, porque o Safari pode barrar o menu de compartilhar se ele demorar a abrir. No computador, ou sem esse menu, a imagem é baixada.
 
 ## Comandos
 
