@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { GEMS, POINTS_PER_SECOND, RESTART_DELAY, STEP } from '../src/config';
+import {
+  GEMS,
+  JUMP_BUFFER,
+  POINTS_PER_SECOND,
+  RESTART_DELAY,
+  RESUME_DELAY,
+  STEP,
+} from '../src/config';
 import { Game, type GameEvent } from '../src/core/game';
 import { autoplay, seeded } from './helpers';
 
@@ -93,8 +100,55 @@ describe('Game', () => {
     run(game, 10);
     expect(game.phase).toBe('paused');
     expect(game.score).toBe(score);
-    expect(game.press()).toEqual(['resumed']);
+    game.press();
+    expect(run(game, RESUME_DELAY + 2 * STEP)).toContain('resumed');
     expect(game.phase).toBe('playing');
+  });
+
+  it('conta antes de voltar da pausa, com tudo parado', () => {
+    const game = new Game({ random: () => 0 });
+    game.press();
+    run(game, 1.5);
+    const { distance, score } = game;
+    const obstacles = [...game.obstacles];
+    expect(obstacles).toHaveLength(1);
+    game.pause();
+    expect(game.press()).toEqual([]);
+    expect(game.phase).toBe('resuming');
+    expect(game.countdown).toBe(RESUME_DELAY);
+
+    expect(run(game, RESUME_DELAY - 2 * STEP)).toEqual([]);
+    expect(game.press()).toEqual([]);
+    expect(game.phase).toBe('resuming');
+    expect({ distance: game.distance, score: game.score }).toEqual({ distance, score });
+    expect(game.obstacles).toEqual(obstacles);
+    expect(game.player.onGround).toBe(true);
+  });
+
+  it('pausar durante a contagem recomeça a contagem', () => {
+    const game = new Game({ random: () => 0 });
+    game.press();
+    game.pause();
+    game.press();
+    run(game, 1);
+    game.pause();
+    expect(game.phase).toBe('paused');
+    game.press();
+    expect(game.countdown).toBe(RESUME_DELAY);
+  });
+
+  it('avisa quando o pulo guardado sai ao pousar', () => {
+    const game = new Game({ random: () => 0 });
+    game.press();
+    game.press();
+    game.press();
+    const events: GameEvent[] = [];
+    while (!game.player.onGround && game.phase === 'playing' && !events.includes('jumped')) {
+      if (game.player.altitude < 20) game.press();
+      events.push(...game.update(STEP));
+    }
+    expect(JUMP_BUFFER).toBeGreaterThan(STEP);
+    expect(events).toEqual(['jumped']);
   });
 
   it.each(Array.from({ length: 20 }, (_, i) => i + 1))(

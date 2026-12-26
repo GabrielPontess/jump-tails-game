@@ -214,6 +214,12 @@ export class Renderer {
   }
 
   private drawMessage(game: Game): void {
+    if (game.phase === 'resuming') {
+      // Sem escurecer, para a pessoa se localizar antes de voltar.
+      const count = String(Math.ceil(game.countdown));
+      drawText(this.ctx, count, WORLD.width / 2, 300, 72, 'center');
+      return;
+    }
     const message = messageFor(game);
     if (!message) return;
     shade(this.ctx);
@@ -256,6 +262,7 @@ function messageFor(game: Game): [string, ...string[]] | undefined {
         'Espaço ou toque para tentar de novo',
       ];
     case 'playing':
+    case 'resuming':
       return undefined;
   }
 }

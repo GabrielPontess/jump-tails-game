@@ -30,6 +30,9 @@ export const PLAYER = {
   hitbox: { offsetX: 20, offsetY: 0, width: 42, height: 60 },
 } as const;
 
+/** Um pulo apertado até este tempo antes de pousar sai assim que Tails toca o chão. */
+export const JUMP_BUFFER = 0.1;
+
 /**
  * - `altitude`: altura da base do desenho em relação ao chão.
  * - `ownSpeed`: velocidade do obstáculo em direção ao jogador, somada à do chão.
@@ -117,6 +120,8 @@ export const DIFFICULTY = {
   maxSpeed: 1100,
   /** Ritmo da subida: neste tempo, a velocidade percorre 63% do caminho até o limite. */
   rampTime: 40,
+  /** Tempo livre no começo da partida, antes de o primeiro obstáculo nascer. */
+  startDelay: 1,
   /** Folga para reagir entre pousar e pular de novo. */
   reactionTime: 0.35,
   /** Tempo extra máximo, sorteado, entre dois obstáculos. */
@@ -127,3 +132,6 @@ export const POINTS_PER_SECOND = 10;
 
 /** Espera antes de aceitar o reinício, para um toque atrasado não pular a tela final. */
 export const RESTART_DELAY = 0.5;
+
+/** Contagem antes de voltar da pausa. */
+export const RESUME_DELAY = 3;

@@ -51,6 +51,7 @@ export class ObstacleField {
       .map(({ kind, x }) => ({ kind, x: x - (speed + OBSTACLES[kind].ownSpeed) * dt }))
       .filter(({ kind, x }) => x + OBSTACLES[kind].width > 0);
 
+    if (this.elapsed < DIFFICULTY.startDelay) return null;
     this.untilNext -= speed * dt;
     return this.untilNext <= 0 ? this.spawn(speed) : null;
   }
