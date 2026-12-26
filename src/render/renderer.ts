@@ -259,7 +259,7 @@ export class Renderer {
     shade(ctx);
     const [title, ...lines] = message;
     // Com letras maiores, o bloco começa mais acima para não encostar no botão do fim.
-    const titleY = 250 - (textScale - 1) * 150;
+    const titleY = 250 - (textScale - 1) * 100;
     const size = 14 * textScale;
     // Na fonte do jogo, cada letra ocupa um quadrado do tamanho dela.
     const maxChars = Math.floor((WORLD.width - 40) / size);
@@ -291,7 +291,7 @@ function messageFor(game: Game): [string, ...string[]] | undefined {
         'Jump Tails!',
         `${press} para começar`,
         isTouchDevice()
-          ? 'Toque de novo no ar para o pulo duplo'
+          ? 'No ar, toque de novo: pulo duplo'
           : 'Aperte de novo no ar para o pulo duplo',
       ];
     case 'paused':
