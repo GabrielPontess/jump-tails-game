@@ -23,8 +23,9 @@ export function loadBest(): number {
   return Number.isSafeInteger(best) && best > 0 ? best : 0;
 }
 
+/** Nunca troca por um menor: outra aba pode ter salvado um recorde maior. */
 export function saveBest(best: number): void {
-  write(BEST_KEY, String(best));
+  if (best > loadBest()) write(BEST_KEY, String(best));
 }
 
 export function loadMuted(): boolean {

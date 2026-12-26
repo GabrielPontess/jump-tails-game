@@ -1,6 +1,7 @@
 interface InputHandlers {
   press: () => void;
   toggleMute: () => void;
+  togglePause: () => void;
   /** Gesto que libera o áudio. No toque, o navegador só aceita ao soltar o dedo. */
   gesture: () => void;
   blur: () => void;
@@ -17,6 +18,9 @@ export function listenInput(handlers: InputHandlers): void {
     if (event.code === 'KeyM' && !event.repeat) {
       handlers.gesture();
       handlers.toggleMute();
+    } else if ((event.code === 'KeyP' || event.code === 'Escape') && !event.repeat) {
+      handlers.gesture();
+      handlers.togglePause();
     } else if (event.code === 'ArrowUp' || (event.code === 'Space' && !isButton(event.target))) {
       event.preventDefault(); // Evita rolar a página.
       if (event.repeat) return;

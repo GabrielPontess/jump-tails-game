@@ -53,7 +53,7 @@ test('joga uma partida completa, reinicia e guarda o recorde', async ({ page, is
   expect(problems).toEqual([]);
 });
 
-test('pausa ao perder o foco e continua depois', async ({ page }) => {
+test('pausa ao perder o foco ou com P e Esc, e conta antes de voltar', async ({ page }) => {
   await page.goto('./');
   await expect(stage(page)).toHaveAttribute('data-phase', 'ready');
 
@@ -63,10 +63,63 @@ test('pausa ao perder o foco e continua depois', async ({ page }) => {
       window.dispatchEvent(event);
       return document.getElementById('stage')?.dataset.phase;
     };
-    const space = () => new KeyboardEvent('keydown', { code: 'Space' });
-    return [phaseAfter(space()), phaseAfter(new Event('blur')), phaseAfter(space())];
+    const key = (code: string) => new KeyboardEvent('keydown', { code });
+    return [
+      phaseAfter(key('Space')),
+      phaseAfter(new Event('blur')),
+      phaseAfter(key('Space')),
+      phaseAfter(new Event('blur')),
+      phaseAfter(key('KeyP')),
+      phaseAfter(key('Escape')),
+      phaseAfter(key('Escape')),
+    ];
   });
-  expect(phases).toEqual(['playing', 'paused', 'playing']);
+  expect(phases).toEqual([
+    'playing',
+    'paused',
+    'resuming',
+    'paused',
+    'resuming',
+    'paused',
+    'resuming',
+  ]);
+  await expect(stage(page)).toHaveAttribute('data-phase', 'playing', { timeout: 10_000 });
+});
+
+test('salva o recorde ao sair no meio da partida e nunca grava um menor', async ({ page }) => {
+  const best = () => page.evaluate(() => Number(localStorage.getItem('jump-tails:best')));
+  await page.goto('./');
+  await expect(stage(page)).toHaveAttribute('data-phase', 'ready');
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(700);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect(stage(page)).toHaveAttribute('data-phase', 'paused');
+  expect(await best()).toBeGreaterThan(0);
+
+  // Como se outra aba tivesse batido um recorde maior.
+  await page.evaluate(() => {
+    localStorage.setItem('jump-tails:best', '9999');
+  });
+  await page.keyboard.press('Space');
+  await expect(stage(page)).toHaveAttribute('data-phase', 'gameOver', { timeout: 15_000 });
+  expect(await best()).toBe(9999);
+});
+
+test('com o som desligado, a trilha só é baixada ao religar', async ({ page }) => {
+  let downloads = 0;
+  page.on('request', (request) => {
+    if (request.url().endsWith('soundtrack.mp3')) downloads++;
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('jump-tails:muted', 'true');
+  });
+  await page.goto('./');
+  await expect(stage(page)).toHaveAttribute('data-phase', 'ready');
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(500);
+  expect(downloads).toBe(0);
+  await page.keyboard.press('KeyM');
+  await expect.poll(() => downloads).toBeGreaterThan(0);
 });
 
 test('o botão de som não faz pular e a escolha fica salva', async ({ page }) => {

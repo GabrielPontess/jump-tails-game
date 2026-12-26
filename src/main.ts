@@ -71,6 +71,7 @@ async function main(): Promise<void> {
     },
     resumed: () => {
       audio.playMusic();
+      status.textContent = 'Partida retomada.';
     },
     jumped: () => {
       audio.play('jump');
@@ -101,6 +102,15 @@ async function main(): Promise<void> {
     updateShareButton();
   };
 
+  const pause = (): void => {
+    game.pause();
+    audio.pauseMusic();
+    // A pessoa pode fechar a aba sem voltar para a partida.
+    saveBest(game.best);
+    if (game.phase === 'paused') status.textContent = 'Jogo pausado.';
+    react([]);
+  };
+
   listenInput({
     press: () => {
       react(game.press());
@@ -109,11 +119,11 @@ async function main(): Promise<void> {
     gesture: () => {
       audio.unlock();
     },
-    blur: () => {
-      game.pause();
-      audio.pauseMusic();
-      react([]);
+    togglePause: () => {
+      if (game.phase === 'paused') react(game.press());
+      else pause();
     },
+    blur: pause,
   });
   muteButton.addEventListener('click', (event) => {
     toggleMute();
@@ -131,11 +141,11 @@ async function main(): Promise<void> {
   startLoop(
     STEP,
     () => {
-      if (game.phase !== 'paused') time += STEP;
+      if (game.phase !== 'paused' && game.phase !== 'resuming') time += STEP;
       react(game.update(STEP));
     },
-    () => {
-      renderer.draw(game, time);
+    (lag) => {
+      renderer.draw(game, time, lag);
     },
   );
 }

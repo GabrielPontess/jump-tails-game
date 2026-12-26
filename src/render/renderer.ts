@@ -1,9 +1,10 @@
-import { ART_SCALE, DIFFICULTY, GAME_URL, OBSTACLES, PLAYER, WORLD } from '../config';
+import { ART_SCALE, DIFFICULTY, GAME_URL, OBSTACLES, PLAYER, STEP, WORLD } from '../config';
 import type { Game } from '../core/game';
 import type { GemKind } from '../core/gems';
 import type { Images } from '../engine/assets';
+import { isTouchDevice } from '../engine/device';
 import { Sprite } from './sprite';
-import { drawText, gemsLabel } from './text';
+import { drawText, gemsLabel, wrapText } from './text';
 
 // Medidas da cena, em pixels de arte.
 const SCENE = { width: WORLD.width / ART_SCALE, height: WORLD.height / ART_SCALE } as const;
@@ -16,6 +17,13 @@ const PARALLAX = { sky: 0.03, forest: 0.2 } as const;
 
 /** Ampliação da imagem do resultado: 1600x1200. */
 const RESULT_ZOOM = 2;
+
+/**
+ * Largura da tela, em pixels de CSS, em que o texto tem o tamanho normal. Abaixo dela, ele
+ * aumenta em relação à cena para continuar legível.
+ */
+const FULL_TEXT_WIDTH = 600;
+const MAX_TEXT_SCALE = 1.6;
 
 /** Quadro do pulo em que Tails olha para a frente. */
 const FRONT_FRAME = 2;
@@ -46,6 +54,7 @@ export class Renderer {
   private readonly opossum: Sprite;
   private readonly eagle: Sprite;
   private readonly gems: Record<GemKind, Sprite>;
+  private textScale = 1;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -73,11 +82,16 @@ export class Renderer {
     this.resize();
   }
 
-  /** `time` é o relógio das animações, em segundos. */
-  draw(game: Game, time: number): void {
-    this.drawScene(game, time);
+  /**
+   * `time` é o relógio das animações, em segundos. `lag` é há quanto tempo, antes do último
+   * passo da simulação, este quadro acontece.
+   */
+  draw(game: Game, time: number, lag: number): void {
+    this.drawScene(game, time, game.phase === 'playing' ? lag : 0);
     // O ícone faz parte da cena para ter os pixels do mesmo tamanho.
-    if (game.gemCount > 0) this.gems.common.drawFrame(this.scene, 0, 8, 34);
+    if (game.gemCount > 0) {
+      this.gems.common.drawFrame(this.scene, 0, 8, toArt(this.scoreLayout().gemsTop));
+    }
     this.ctx.drawImage(this.scene.canvas, 0, 0, WORLD.width, WORLD.height);
     this.drawScore(game);
     this.drawMessage(game);
@@ -123,11 +137,11 @@ export class Renderer {
     ctx.restore();
   }
 
-  private drawScene(game: Game, time: number): void {
-    this.drawScenery(game.distance);
-    this.drawObstacles(game, time);
-    this.drawGems(game, time);
-    this.drawPlayer(game, time);
+  private drawScene(game: Game, time: number, lag = 0): void {
+    this.drawScenery(Math.max(0, game.distance - game.speed * lag));
+    this.drawObstacles(game, time, lag);
+    this.drawGems(game, time, lag);
+    this.drawPlayer(game, time, lag);
   }
 
   /** Amplia a cena por um número inteiro que cubra a tela, para não deformar os pixels. */
@@ -136,6 +150,10 @@ export class Renderer {
     const zoom = Math.max(1, Math.ceil(needed));
     this.canvas.width = SCENE.width * zoom;
     this.canvas.height = SCENE.height * zoom;
+    this.textScale = Math.min(
+      MAX_TEXT_SCALE,
+      Math.max(1, FULL_TEXT_WIDTH / this.canvas.clientWidth),
+    );
     this.ctx.scale(zoom / ART_SCALE, zoom / ART_SCALE);
     this.ctx.imageSmoothingEnabled = false;
   }
@@ -160,9 +178,9 @@ export class Renderer {
     }
   }
 
-  private drawObstacles(game: Game, time: number): void {
+  private drawObstacles(game: Game, time: number, lag: number): void {
     for (const { kind, x } of game.obstacles) {
-      const left = toArt(x);
+      const left = toArt(x + (game.speed + OBSTACLES[kind].ownSpeed) * lag);
       const top = GROUND_Y - toArt(OBSTACLES[kind].altitude + OBSTACLES[kind].height);
       if (kind === 'opossum') this.opossum.draw(this.scene, time, left, top);
       else if (kind === 'eagle') this.eagle.draw(this.scene, time, left, top);
@@ -171,10 +189,11 @@ export class Renderer {
     }
   }
 
-  private drawGems(game: Game, time: number): void {
+  private drawGems(game: Game, time: number, lag: number): void {
     for (const { kind, x, altitude } of game.gems) {
       const sprite = this.gems[kind];
-      sprite.draw(this.scene, time, toArt(x), GROUND_Y - toArt(altitude) - sprite.height);
+      const left = toArt(x + game.speed * lag);
+      sprite.draw(this.scene, time, left, GROUND_Y - toArt(altitude) - sprite.height);
     }
   }
 
@@ -184,9 +203,11 @@ export class Renderer {
     for (let y = top; y < GROUND_Y; y += crate.naturalHeight) this.scene.drawImage(crate, left, y);
   }
 
-  private drawPlayer(game: Game, time: number): void {
+  private drawPlayer(game: Game, time: number, lag: number): void {
+    const { altitude, previousAltitude } = game.player;
+    const drawnAltitude = altitude + ((previousAltitude - altitude) * lag) / STEP;
     const x = toArt(PLAYER.x);
-    const y = GROUND_Y - toArt(PLAYER.height + game.player.altitude);
+    const y = GROUND_Y - toArt(PLAYER.height + drawnAltitude);
     if (game.phase === 'gameOver') this.drawFall(x, y, game.sinceGameOver);
     else if (!game.player.onGround) this.jump.draw(this.scene, time, x, y);
     else {
@@ -207,21 +228,48 @@ export class Renderer {
     scene.restore();
   }
 
+  /** Alturas do placar. Tudo desce junto quando o texto aumenta. */
+  private scoreLayout() {
+    const scoreY = 18 + 14 * this.textScale;
+    const bestY = scoreY + 14 + 10 * this.textScale;
+    return { scoreY, bestY, gemsTop: bestY + 12 };
+  }
+
   private drawScore(game: Game): void {
-    drawText(this.ctx, `Pontos ${pad(game.score)}`, 16, 32, 14, 'left');
-    drawText(this.ctx, `Recorde ${pad(game.best)}`, 16, 56, 10, 'left');
-    if (game.gemCount > 0) drawText(this.ctx, String(game.gemCount), 54, 87, 12, 'left');
+    const { ctx, textScale } = this;
+    const { scoreY, bestY, gemsTop } = this.scoreLayout();
+    drawText(ctx, `Pontos ${pad(game.score)}`, 16, scoreY, 14 * textScale, 'left');
+    drawText(ctx, `Recorde ${pad(game.best)}`, 16, bestY, 10 * textScale, 'left');
+    if (game.gemCount > 0) {
+      const middle = gemsTop + 13 + 6 * textScale;
+      drawText(ctx, String(game.gemCount), 54, middle, 12 * textScale, 'left');
+    }
   }
 
   private drawMessage(game: Game): void {
+    const { ctx, textScale } = this;
+    const center = WORLD.width / 2;
+    if (game.phase === 'resuming') {
+      // Sem escurecer, para a pessoa se localizar antes de voltar.
+      drawText(ctx, String(Math.ceil(game.countdown)), center, 300, 72, 'center');
+      return;
+    }
     const message = messageFor(game);
     if (!message) return;
-    shade(this.ctx);
+    shade(ctx);
     const [title, ...lines] = message;
-    drawText(this.ctx, title, WORLD.width / 2, 250, 36, 'center');
-    lines.forEach((line, i) => {
-      drawText(this.ctx, line, WORLD.width / 2, 310 + i * 36, 14, 'center');
-    });
+    // Com letras maiores, o bloco começa mais acima para não encostar no botão do fim.
+    const titleY = 250 - (textScale - 1) * 100;
+    const size = 14 * textScale;
+    // Na fonte do jogo, cada letra ocupa um quadrado do tamanho dela.
+    const maxChars = Math.floor((WORLD.width - 40) / size);
+    drawText(ctx, title, center, titleY, 36 * textScale, 'center');
+    lines
+      .flatMap((line) => wrapText(line, maxChars))
+      .forEach((line, i) => {
+        const y = titleY + 24 + 36 * textScale + i * (24 + 12 * textScale);
+        drawText(ctx, line, center, y, size, 'center');
+      });
   }
 }
 
@@ -236,15 +284,18 @@ function pad(points: number): string {
 }
 
 function messageFor(game: Game): [string, ...string[]] | undefined {
+  const press = isTouchDevice() ? 'Toque' : 'Espaço ou toque';
   switch (game.phase) {
     case 'ready':
       return [
         'Jump Tails!',
-        'Espaço ou toque para começar',
-        'Aperte de novo no ar para o pulo duplo',
+        `${press} para começar`,
+        isTouchDevice()
+          ? 'No ar, toque de novo: pulo duplo'
+          : 'Aperte de novo no ar para o pulo duplo',
       ];
     case 'paused':
-      return ['Pausado', 'Espaço ou toque para continuar'];
+      return ['Pausado', `${press} para continuar`];
     case 'gameOver':
       // Espera a animação de derrota aparecer antes de cobrir a tela.
       if (!game.canRestart) return undefined;
@@ -253,9 +304,10 @@ function messageFor(game: Game): [string, ...string[]] | undefined {
         `${game.score} pontos`,
         gemsLabel(game.gemCount),
         game.isNewBest ? 'Novo recorde!' : `Recorde: ${game.best}`,
-        'Espaço ou toque para tentar de novo',
+        `${press} para tentar de novo`,
       ];
     case 'playing':
+    case 'resuming':
       return undefined;
   }
 }

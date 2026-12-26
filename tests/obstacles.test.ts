@@ -103,17 +103,29 @@ describe('águia', () => {
   });
 });
 
+/** Roda até o primeiro obstáculo entrar e devolve quanto tempo levou. */
+function untilFirst(field: ObstacleField): number {
+  let time = 0;
+  for (; field.items.length === 0; time += STEP) field.update(STEP, 600);
+  return time;
+}
+
 describe('ObstacleField', () => {
+  it('dá um tempo livre no começo da partida', () => {
+    const time = untilFirst(new ObstacleField(() => 0));
+    expect(Math.abs(time - DIFFICULTY.startDelay)).toBeLessThanOrEqual(2 * STEP);
+  });
+
   it('cria o primeiro obstáculo fora da tela, à direita', () => {
     const field = new ObstacleField(() => 0);
-    field.update(STEP, 600);
+    untilFirst(field);
     expect(field.items).toHaveLength(1);
     expect(field.items[0]?.x).toBeGreaterThanOrEqual(WORLD.width);
   });
 
   it('move os obstáculos para a esquerda', () => {
     const field = new ObstacleField(() => 0);
-    field.update(STEP, 600);
+    untilFirst(field);
     const before = field.items[0]?.x ?? NaN;
     field.update(0.1, 600);
     expect(field.items[0]?.x).toBeCloseTo(before - 60);
@@ -125,13 +137,13 @@ describe('ObstacleField', () => {
     [0.99, 'opossum'],
   ])('o sorteio %f cria o obstáculo %s', (value, kind) => {
     const field = new ObstacleField(() => value);
-    field.update(STEP, 600);
+    untilFirst(field);
     expect(field.items[0]?.kind).toBe(kind);
   });
 
   it('o gambá corre em direção ao jogador, mais rápido que o chão', () => {
     const field = new ObstacleField(() => 0.99);
-    field.update(STEP, 600);
+    untilFirst(field);
     const before = field.items[0]?.x ?? NaN;
     field.update(0.1, 600);
     expect(before - (field.items[0]?.x ?? NaN)).toBeGreaterThan(60 + 10);

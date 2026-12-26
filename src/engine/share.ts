@@ -1,4 +1,5 @@
 import { GAME_URL } from '../config';
+import { isTouchDevice } from './device';
 
 const FILE_NAME = 'jump-tails.png';
 
@@ -35,7 +36,7 @@ export async function shareImage(file: File, text: string): Promise<ShareOutcome
 function hasShareMenu(data: ShareData): boolean {
   // Navegadores antigos não têm `canShare`, embora o tipo diga que sim.
   const { canShare } = navigator as Partial<Navigator>;
-  return matchMedia('(pointer: coarse)').matches && Boolean(canShare?.call(navigator, data));
+  return isTouchDevice() && Boolean(canShare?.call(navigator, data));
 }
 
 function download(file: File): void {

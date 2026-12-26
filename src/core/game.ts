@@ -1,11 +1,11 @@
-import { GEMS, POINTS_PER_SECOND, RESTART_DELAY } from '../config';
+import { GEMS, POINTS_PER_SECOND, RESTART_DELAY, RESUME_DELAY } from '../config';
 import { overlaps } from './collision';
 import { speedAt } from './difficulty';
 import { GemField, type Gem } from './gems';
 import { obstacleHitbox, ObstacleField, type Obstacle, type Random } from './obstacles';
 import { Player } from './player';
 
-export type Phase = 'ready' | 'playing' | 'paused' | 'gameOver';
+export type Phase = 'ready' | 'playing' | 'paused' | 'resuming' | 'gameOver';
 export type GameEvent =
   | 'started'
   | 'resumed'
@@ -34,6 +34,8 @@ export class Game {
   distance = 0;
   /** Segundos desde a derrota. */
   sinceGameOver = 0;
+  /** Segundos que faltam para voltar da pausa. */
+  countdown = 0;
   /** Gemas recolhidas na partida. */
   gemCount = 0;
 
@@ -78,15 +80,18 @@ export class Game {
       case 'playing':
         return this.jump();
       case 'paused':
-        this.phase = 'playing';
-        return ['resumed'];
+        this.phase = 'resuming';
+        this.countdown = RESUME_DELAY;
+        return [];
+      case 'resuming':
+        return [];
       case 'gameOver':
         return this.canRestart ? this.start() : [];
     }
   }
 
   pause(): void {
-    if (this.phase === 'playing') this.phase = 'paused';
+    if (this.phase === 'playing' || this.phase === 'resuming') this.phase = 'paused';
   }
 
   update(dt: number): GameEvent[] {
@@ -95,7 +100,15 @@ export class Game {
       this.player.update(dt);
       return [];
     }
+    if (this.phase === 'resuming') return this.countDown(dt);
     return this.phase === 'playing' ? this.advance(dt) : [];
+  }
+
+  private countDown(dt: number): GameEvent[] {
+    this.countdown -= dt;
+    if (this.countdown > 0) return [];
+    this.phase = 'playing';
+    return ['resumed'];
   }
 
   private jump(): GameEvent[] {
@@ -121,7 +134,7 @@ export class Game {
     const events: GameEvent[] = [];
     this.elapsed += dt;
     this.distance += this.speed * dt;
-    this.player.update(dt);
+    if (this.player.update(dt)) events.push('jumped');
     this.gemField.update(dt, this.speed);
     const spawned = this.field.update(dt, this.speed);
     if (spawned) this.gemField.spawnOver(spawned, this.speed);

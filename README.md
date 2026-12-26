@@ -6,7 +6,7 @@ Corrida infinita no navegador, em TypeScript e Canvas, sem motor de jogo.
 
 ![Tails pegando gemas e usando o pulo duplo para passar por uma pilha de caixas](docs/demo.gif)
 
-Espaço, clique ou toque para pular. De novo no ar, pulo duplo. `M` liga e desliga o som.
+Espaço, clique ou toque para pular. De novo no ar, pulo duplo. `P` pausa. `M` liga e desliga o som.
 
 ## Rodar
 
