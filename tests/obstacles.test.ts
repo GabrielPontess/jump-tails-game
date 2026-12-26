@@ -103,24 +103,43 @@ describe('águia', () => {
   });
 });
 
-/** Roda até o primeiro obstáculo entrar e devolve quanto tempo levou. */
-function untilFirst(field: ObstacleField): number {
-  let time = 0;
-  for (; field.items.length === 0; time += STEP) field.update(STEP, 600);
-  return time;
+/** Roda até o primeiro obstáculo entrar. */
+function untilFirst(field: ObstacleField): void {
+  while (field.items.length === 0) field.update(STEP, 600);
 }
 
 describe('ObstacleField', () => {
-  it('dá um tempo livre no começo da partida', () => {
-    const time = untilFirst(new ObstacleField(() => 0));
-    expect(Math.abs(time - DIFFICULTY.startDelay)).toBeLessThanOrEqual(2 * STEP);
+  it.each([
+    [0, 'crate', DIFFICULTY.firstArrival],
+    [0.5, 'spikes', DIFFICULTY.firstArrival],
+    [0.99, 'opossum', 2],
+  ])('com o sorteio %f (%s), o primeiro obstáculo dá tempo de se preparar', (value, _, least) => {
+    const field = new ObstacleField(() => value);
+    let time = 0;
+    for (; (field.items[0]?.x ?? Infinity) > PLAYER.x; time += STEP) {
+      field.update(STEP, DIFFICULTY.initialSpeed);
+    }
+    expect(time).toBeGreaterThanOrEqual(least - 2 * STEP);
+    expect(time).toBeLessThanOrEqual(DIFFICULTY.firstArrival + 2 * STEP);
+  });
+
+  it('nada nasce à vista, nem na tela mais larga', () => {
+    const field = new ObstacleField(seeded(1));
+    const seen = new Set<unknown>();
+    for (let time = 0; time < 60; time += STEP) {
+      const spawned = field.update(STEP, speedAt(time));
+      if (!spawned) continue;
+      seen.add(spawned.kind);
+      expect(spawned.x).toBeGreaterThanOrEqual(WORLD.maxWidth);
+    }
+    expect(seen.size).toBeGreaterThan(3);
   });
 
   it('cria o primeiro obstáculo fora da tela, à direita', () => {
     const field = new ObstacleField(() => 0);
     untilFirst(field);
     expect(field.items).toHaveLength(1);
-    expect(field.items[0]?.x).toBeGreaterThanOrEqual(WORLD.width);
+    expect(field.items[0]?.x).toBeGreaterThanOrEqual(WORLD.maxWidth);
   });
 
   it('move os obstáculos para a esquerda', () => {

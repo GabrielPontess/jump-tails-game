@@ -4,6 +4,12 @@ import { STEP } from './config';
 import { Game, type GameEvent } from './core/game';
 import { loadImages } from './engine/assets';
 import { GameAudio } from './engine/audio';
+import {
+  canGoFullscreen,
+  isFullscreen,
+  onScreenChange,
+  toggleFullscreen,
+} from './engine/fullscreen';
 import { listenInput } from './engine/input';
 import { startLoop } from './engine/loop';
 import { shareImage, toImageFile } from './engine/share';
@@ -21,6 +27,7 @@ const stage = element('stage', HTMLElement);
 const canvas = element('game', HTMLCanvasElement);
 const muteButton = element('mute', HTMLButtonElement);
 const shareButton = element('share', HTMLButtonElement);
+const fullscreenButton = element('fullscreen', HTMLButtonElement);
 const status = element('status', HTMLElement);
 
 async function main(): Promise<void> {
@@ -134,6 +141,17 @@ async function main(): Promise<void> {
   shareButton.addEventListener('click', (event) => {
     void shareResult();
     if (event.detail > 0) shareButton.blur();
+  });
+
+  fullscreenButton.hidden = !canGoFullscreen();
+  fullscreenButton.addEventListener('click', () => {
+    // Se o navegador recusar, o jogo segue como estava.
+    toggleFullscreen().catch(() => undefined);
+    fullscreenButton.blur();
+  });
+  onScreenChange(() => {
+    fullscreenButton.textContent = isFullscreen() ? 'Sair da tela cheia' : 'Tela cheia';
+    pause();
   });
 
   showMuted();

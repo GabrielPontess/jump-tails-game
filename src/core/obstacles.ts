@@ -12,8 +12,11 @@ export interface Obstacle {
 /** Devolve um número em [0, 1), como `Math.random`. */
 export type Random = () => number;
 
-/** Onde os obstáculos nascem, fora da tela. */
-export const SPAWN_X = WORLD.width + WORLD.spawnMargin;
+/**
+ * Onde os obstáculos nascem. Fica fora da tela mais larga e é igual para todos, então o
+ * formato da tela não muda a partida.
+ */
+export const SPAWN_X = WORLD.maxWidth + WORLD.spawnMargin;
 
 const KINDS = Object.keys(OBSTACLES) as ObstacleKind[];
 
@@ -33,11 +36,18 @@ function approachGap(kind: ObstacleKind, speed: number): number {
   return catchUp + leadTime * speed;
 }
 
+/** O primeiro nasce mais perto, para a partida não começar com uma espera longa. */
+function firstX(kind: ObstacleKind, speed: number): number {
+  const approach = speed + OBSTACLES[kind].ownSpeed;
+  return Math.min(SPAWN_X, PLAYER.x + approach * DIFFICULTY.firstArrival);
+}
+
 export class ObstacleField {
   items: readonly Obstacle[] = [];
   /** Distância que falta percorrer até o próximo obstáculo entrar. */
   private untilNext = 0;
   private elapsed = 0;
+  private isFirst = true;
   private nextKind: ObstacleKind;
 
   constructor(private readonly random: Random) {
@@ -51,14 +61,14 @@ export class ObstacleField {
       .map(({ kind, x }) => ({ kind, x: x - (speed + OBSTACLES[kind].ownSpeed) * dt }))
       .filter(({ kind, x }) => x + OBSTACLES[kind].width > 0);
 
-    if (this.elapsed < DIFFICULTY.startDelay) return null;
     this.untilNext -= speed * dt;
     return this.untilNext <= 0 ? this.spawn(speed) : null;
   }
 
   private spawn(speed: number): Obstacle {
     const kind = this.nextKind;
-    const obstacle = { kind, x: SPAWN_X };
+    const obstacle = { kind, x: this.isFirst ? firstX(kind, speed) : SPAWN_X };
+    this.isFirst = false;
     this.items = [...this.items, obstacle];
 
     const extra = this.random() * DIFFICULTY.maxExtraTime * speed;

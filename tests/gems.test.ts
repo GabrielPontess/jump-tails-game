@@ -7,7 +7,7 @@ import { Player } from '../src/core/player';
 import { seeded } from './helpers';
 
 const SPEEDS = [DIFFICULTY.initialSpeed, 800, DIFFICULTY.maxSpeed];
-const MOMENTS = Array.from({ length: 150 }, (_, i) => i * STEP);
+const MOMENTS = Array.from({ length: 180 }, (_, i) => i * STEP);
 const GOLD = () => 0;
 /** O primeiro sorteio decide se há gema, e o segundo, se ela é dourada. */
 const trio = () => {
@@ -69,7 +69,7 @@ describe('GemField', () => {
     for (const random of [GOLD, trio()]) {
       const field = new GemField(random);
       field.spawnOver(over('crate'), speed);
-      for (const { x } of field.items) expect(x).toBeGreaterThanOrEqual(WORLD.width);
+      for (const { x } of field.items) expect(x).toBeGreaterThanOrEqual(WORLD.maxWidth);
     }
   });
 
@@ -79,7 +79,7 @@ describe('GemField', () => {
     const before = field.items[0]?.x ?? NaN;
     field.update(0.1, 600);
     expect(field.items[0]?.x).toBeCloseTo(before - 60);
-    field.update(2, 600);
+    field.update(SPAWN_X / 600 + 1, 600);
     expect(field.items).toEqual([]);
   });
 
