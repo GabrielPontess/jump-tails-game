@@ -5,9 +5,11 @@ export const GAME_URL = 'https://gabrielpontess.github.io/jump-tails-game/';
 
 export const WORLD = {
   width: 800,
+  /** Quanto do mundo aparece na tela mais larga, um celular 21:9 deitado. */
+  maxWidth: 1400,
   height: 600,
   groundHeight: 48,
-  /** Distância depois da borda direita em que tudo nasce. Cabe a primeira gema do trio. */
+  /** Distância depois da borda da tela mais larga em que tudo nasce. Cabe a primeira gema do trio. */
   spawnMargin: 120,
 } as const;
 
@@ -120,8 +122,8 @@ export const DIFFICULTY = {
   maxSpeed: 1100,
   /** Ritmo da subida: neste tempo, a velocidade percorre 63% do caminho até o limite. */
   rampTime: 40,
-  /** Tempo livre no começo da partida, antes de o primeiro obstáculo nascer. */
-  startDelay: 1,
+  /** Segundos até o primeiro obstáculo chegar ao jogador. O gambá corre e chega um pouco antes. */
+  firstArrival: 2.67,
   /** Folga para reagir entre pousar e pular de novo. */
   reactionTime: 0.35,
   /** Tempo extra máximo, sorteado, entre dois obstáculos. */

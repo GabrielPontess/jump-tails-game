@@ -111,7 +111,7 @@ describe('Game', () => {
     run(game, 1.5);
     const { distance, score } = game;
     const obstacles = [...game.obstacles];
-    expect(obstacles).toHaveLength(1);
+    expect(obstacles).not.toHaveLength(0);
     game.pause();
     expect(game.press()).toEqual([]);
     expect(game.phase).toBe('resuming');
