@@ -1,3 +1,11 @@
+:root {
+  /* Recorte da câmera. Só interessa quando o jogo vai até a borda da tela. */
+  --safe-left: 0px;
+  --safe-right: 0px;
+  /* Faixa de cada lado do jogo, quando a tela é mais comprida que 21:9. */
+  --bar: 0px;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -35,8 +43,8 @@ canvas {
 }
 
 .mute,
-.share {
-  position: absolute;
+.share,
+.fullscreen {
   padding: 10px;
   border: 0;
   background: rgb(0 0 0 / 55%);
@@ -46,9 +54,14 @@ canvas {
   cursor: pointer;
 }
 
+.mute,
+.share {
+  position: absolute;
+}
+
 .mute {
   top: 8px;
-  right: 8px;
+  right: calc(8px + max(0px, var(--safe-right) - var(--bar)));
 }
 
 .share {
@@ -63,7 +76,8 @@ canvas {
 }
 
 .mute:focus-visible,
-.share:focus-visible {
+.share:focus-visible,
+.fullscreen:focus-visible {
   outline: 3px solid #ffd54a;
 }
 
@@ -79,4 +93,41 @@ canvas {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+/* Durante a partida, um toque perto do botão sairia caro. */
+.stage[data-phase='playing'] ~ .fullscreen,
+.stage[data-phase='resuming'] ~ .fullscreen {
+  visibility: hidden;
+}
+
+/* Celular deitado: o jogo ocupa a tela toda e mostra mais cenário para a direita. */
+@media (pointer: coarse) and (orientation: landscape) {
+  :root {
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --bar: max(0px, (100vw - 100dvh * 7 / 3) / 2);
+  }
+
+  body {
+    padding: 0;
+  }
+
+  .stage {
+    /* De 4:3 a 21:9. Fora disso, sobram faixas. */
+    width: min(100vw, 100dvh * 7 / 3);
+    height: min(100dvh, 100vw * 3 / 4);
+    aspect-ratio: auto;
+    border: 0;
+  }
+
+  .help {
+    display: none;
+  }
+
+  .fullscreen {
+    position: fixed;
+    top: 46px;
+    right: calc(8px + max(var(--safe-right), var(--bar)));
+  }
 }

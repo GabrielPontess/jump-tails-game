@@ -7,8 +7,8 @@ import { Sprite } from './sprite';
 import { drawText, gemsLabel, wrapText } from './text';
 
 // Medidas da cena, em pixels de arte.
-const SCENE = { width: WORLD.width / ART_SCALE, height: WORLD.height / ART_SCALE } as const;
-const GROUND_Y = SCENE.height - WORLD.groundHeight / ART_SCALE;
+const SCENE_HEIGHT = WORLD.height / ART_SCALE;
+const GROUND_Y = SCENE_HEIGHT - WORLD.groundHeight / ART_SCALE;
 const FOREST_Y = 128;
 const TREE_SPACING = 520;
 
@@ -19,10 +19,10 @@ const PARALLAX = { sky: 0.03, forest: 0.2 } as const;
 const RESULT_ZOOM = 2;
 
 /**
- * Largura da tela, em pixels de CSS, em que o texto tem o tamanho normal. Abaixo dela, ele
+ * Altura do jogo, em pixels de CSS, em que o texto tem o tamanho normal. Abaixo dela, ele
  * aumenta em relação à cena para continuar legível.
  */
-const FULL_TEXT_WIDTH = 600;
+const FULL_TEXT_HEIGHT = 450;
 const MAX_TEXT_SCALE = 1.6;
 
 /** Quadro do pulo em que Tails olha para a frente. */
@@ -55,6 +55,10 @@ export class Renderer {
   private readonly eagle: Sprite;
   private readonly gems: Record<GemKind, Sprite>;
   private textScale = 1;
+  /** Quanto do mundo aparece na largura da tela. */
+  private viewWidth: number = WORLD.width;
+  /** Margem esquerda do placar. */
+  private hudLeft = 16;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -62,10 +66,8 @@ export class Renderer {
   ) {
     this.ctx = context2d(canvas);
     const sceneCanvas = document.createElement('canvas');
-    sceneCanvas.width = SCENE.width;
-    sceneCanvas.height = SCENE.height;
+    sceneCanvas.height = SCENE_HEIGHT;
     this.scene = context2d(sceneCanvas);
-    this.scene.imageSmoothingEnabled = false;
 
     this.run = new Sprite(images.run, 10, 0.06);
     this.jump = new Sprite(images.jump, 10, 0.04);
@@ -90,9 +92,14 @@ export class Renderer {
     this.drawScene(game, time, game.phase === 'playing' ? lag : 0);
     // O ícone faz parte da cena para ter os pixels do mesmo tamanho.
     if (game.gemCount > 0) {
-      this.gems.common.drawFrame(this.scene, 0, 8, toArt(this.scoreLayout().gemsTop));
+      this.gems.common.drawFrame(
+        this.scene,
+        0,
+        toArt(this.hudLeft),
+        toArt(this.scoreLayout().gemsTop),
+      );
     }
-    this.ctx.drawImage(this.scene.canvas, 0, 0, WORLD.width, WORLD.height);
+    this.ctx.drawImage(this.scene.canvas, 0, 0, this.viewWidth, WORLD.height);
     this.drawScore(game);
     this.drawMessage(game);
   }
@@ -107,8 +114,9 @@ export class Renderer {
     ctx.imageSmoothingEnabled = false;
 
     this.drawScene(game, time);
-    ctx.drawImage(this.scene.canvas, 0, 0, WORLD.width, WORLD.height);
-    shade(ctx);
+    // Em tela larga, a imagem fica com o começo da cena, onde Tails está.
+    ctx.drawImage(this.scene.canvas, 0, 0, this.viewWidth, WORLD.height);
+    shade(ctx, WORLD.width);
 
     const center = WORLD.width / 2;
     drawText(ctx, 'Jump Tails!', center, 130, 28, 'center');
@@ -144,18 +152,31 @@ export class Renderer {
     this.drawPlayer(game, time, lag);
   }
 
-  /** Amplia a cena por um número inteiro que cubra a tela, para não deformar os pixels. */
+  /**
+   * Ajusta a cena ao formato da tela, mostrando mais mundo nas mais largas, e a amplia por
+   * um número inteiro que cubra a tela, para não deformar os pixels.
+   */
   private resize(): void {
-    const needed = (this.canvas.clientWidth * window.devicePixelRatio) / SCENE.width;
-    const zoom = Math.max(1, Math.ceil(needed));
-    this.canvas.width = SCENE.width * zoom;
-    this.canvas.height = SCENE.height * zoom;
-    this.textScale = Math.min(
-      MAX_TEXT_SCALE,
-      Math.max(1, FULL_TEXT_WIDTH / this.canvas.clientWidth),
-    );
+    const { clientWidth, clientHeight } = this.canvas;
+    if (clientWidth === 0 || clientHeight === 0) return;
+    const worldWidth = (WORLD.height * clientWidth) / clientHeight;
+    const sceneWidth = toArt(Math.min(WORLD.maxWidth, Math.max(WORLD.width, worldWidth)));
+    this.viewWidth = sceneWidth * ART_SCALE;
+    // Mudar o tamanho apaga as configurações do canvas.
+    this.scene.canvas.width = sceneWidth;
+    this.scene.imageSmoothingEnabled = false;
+
+    const zoom = Math.max(1, Math.ceil((clientWidth * window.devicePixelRatio) / sceneWidth));
+    this.canvas.width = sceneWidth * zoom;
+    this.canvas.height = SCENE_HEIGHT * zoom;
+    this.textScale = Math.min(MAX_TEXT_SCALE, Math.max(1, FULL_TEXT_HEIGHT / clientHeight));
     this.ctx.scale(zoom / ART_SCALE, zoom / ART_SCALE);
     this.ctx.imageSmoothingEnabled = false;
+
+    // O quanto o recorte da câmera entra no jogo, em pixels do mundo.
+    const safeLeft = parseFloat(getComputedStyle(this.canvas).getPropertyValue('--safe-left')) || 0;
+    const covered = Math.max(0, safeLeft - this.canvas.getBoundingClientRect().left);
+    this.hudLeft = 16 + ART_SCALE * toArt((covered * WORLD.height) / clientHeight);
   }
 
   private drawScenery(distance: number): void {
@@ -173,7 +194,7 @@ export class Renderer {
     y: number,
     spacing = image.naturalWidth,
   ): void {
-    for (let x = -(toArt(offset) % spacing); x < SCENE.width; x += spacing) {
+    for (let x = -(toArt(offset) % spacing); x < this.scene.canvas.width; x += spacing) {
       this.scene.drawImage(image, x, y);
     }
   }
@@ -238,17 +259,17 @@ export class Renderer {
   private drawScore(game: Game): void {
     const { ctx, textScale } = this;
     const { scoreY, bestY, gemsTop } = this.scoreLayout();
-    drawText(ctx, `Pontos ${pad(game.score)}`, 16, scoreY, 14 * textScale, 'left');
-    drawText(ctx, `Recorde ${pad(game.best)}`, 16, bestY, 10 * textScale, 'left');
+    drawText(ctx, `Pontos ${pad(game.score)}`, this.hudLeft, scoreY, 14 * textScale, 'left');
+    drawText(ctx, `Recorde ${pad(game.best)}`, this.hudLeft, bestY, 10 * textScale, 'left');
     if (game.gemCount > 0) {
       const middle = gemsTop + 13 + 6 * textScale;
-      drawText(ctx, String(game.gemCount), 54, middle, 12 * textScale, 'left');
+      drawText(ctx, String(game.gemCount), this.hudLeft + 38, middle, 12 * textScale, 'left');
     }
   }
 
   private drawMessage(game: Game): void {
-    const { ctx, textScale } = this;
-    const center = WORLD.width / 2;
+    const { ctx, textScale, viewWidth } = this;
+    const center = viewWidth / 2;
     if (game.phase === 'resuming') {
       // Sem escurecer, para a pessoa se localizar antes de voltar.
       drawText(ctx, String(Math.ceil(game.countdown)), center, 300, 72, 'center');
@@ -256,13 +277,13 @@ export class Renderer {
     }
     const message = messageFor(game);
     if (!message) return;
-    shade(ctx);
+    shade(ctx, viewWidth);
     const [title, ...lines] = message;
     // Com letras maiores, o bloco começa mais acima para não encostar no botão do fim.
     const titleY = 250 - (textScale - 1) * 100;
     const size = 14 * textScale;
     // Na fonte do jogo, cada letra ocupa um quadrado do tamanho dela.
-    const maxChars = Math.floor((WORLD.width - 40) / size);
+    const maxChars = Math.floor((viewWidth - 40) / size);
     drawText(ctx, title, center, titleY, 36 * textScale, 'center');
     lines
       .flatMap((line) => wrapText(line, maxChars))
@@ -274,9 +295,9 @@ export class Renderer {
 }
 
 /** Escurece a cena para destacar o texto. */
-function shade(ctx: CanvasRenderingContext2D): void {
+function shade(ctx: CanvasRenderingContext2D, width: number): void {
   ctx.fillStyle = 'rgb(0 0 0 / 50%)';
-  ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+  ctx.fillRect(0, 0, width, WORLD.height);
 }
 
 function pad(points: number): string {
