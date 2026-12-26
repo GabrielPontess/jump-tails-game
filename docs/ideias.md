@@ -27,14 +27,13 @@ Nada aqui está decidido. A ordem dentro de cada grupo é a sugerida.
 
 ## Visual e divulgação
 
-| Ideia                 | O que muda                                                            | Trabalho |
-| --------------------- | --------------------------------------------------------------------- | -------- |
-| Instalar no celular   | Vira um app com ícone e funciona sem internet                         | Pequeno  |
-| Prévia do link        | Imagem de capa quando o endereço do jogo é compartilhado              | Pequeno  |
-| Vibração              | O celular vibra ao bater e ao pegar a dourada. Não funciona no iPhone | Pequeno  |
-| Tela cheia no celular | Jogar deitado, ocupando a tela toda                                   | Médio    |
-| Fases do cenário      | Praia, caverna e noite conforme o tempo                               | Médio    |
-| Dia e noite           | O céu muda conforme a partida avança                                  | Pequeno  |
+| Ideia               | O que muda                                                            | Trabalho |
+| ------------------- | --------------------------------------------------------------------- | -------- |
+| Instalar no celular | Vira um app com ícone e funciona sem internet                         | Pequeno  |
+| Prévia do link      | Imagem de capa quando o endereço do jogo é compartilhado              | Pequeno  |
+| Vibração            | O celular vibra ao bater e ao pegar a dourada. Não funciona no iPhone | Pequeno  |
+| Fases do cenário    | Praia, caverna e noite conforme o tempo                               | Médio    |
+| Dia e noite         | O céu muda conforme a partida avança                                  | Pequeno  |
 
 ## Qualidade
 

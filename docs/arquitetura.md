@@ -27,6 +27,8 @@ O `core` não conhece o navegador. Ele recebe comandos e tempo, e devolve evento
 - **Sorteio por parâmetro.** Os testes repetem sempre a mesma partida.
 - **Cena em 400x300, ampliada de uma vez.** Cada pixel da arte tem o mesmo tamanho na tela. O texto é desenhado depois, na resolução real.
 - **Texto maior em tela estreita.** Ele cresce até 1,6 vez em relação à cena para continuar legível no celular.
+- **Celular deitado mostra mais cenário.** O jogo preenche a tela, de 4:3 a 21:9, sem esticar a arte. Os obstáculos nascem sempre além da tela mais larga, então a partida é igual em qualquer formato: só muda o quanto se vê antes.
+- **Tela cheia só onde o navegador deixa.** O iPhone não a oferece para páginas. Lá, basta deitar o aparelho.
 - **Imagem do resultado feita no navegador.** Fica pronta antes do clique, porque o Safari pode barrar o menu de compartilhar se ele demorar a abrir. No computador, ou sem esse menu, a imagem é baixada.
 
 ## Comandos
