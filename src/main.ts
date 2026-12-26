@@ -112,6 +112,8 @@ async function main(): Promise<void> {
     blur: () => {
       game.pause();
       audio.pauseMusic();
+      // A pessoa pode fechar a aba sem voltar para a partida.
+      saveBest(game.best);
       react([]);
     },
   });
